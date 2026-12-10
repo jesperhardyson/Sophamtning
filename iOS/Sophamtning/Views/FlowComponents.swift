@@ -40,7 +40,7 @@ struct AddFlowView: View {
             case .areas(let title, let place, let hits, let sources):
                 AreaPickerView(model: model, title: title, place: place, hits: hits, sources: sources, onSaved: onSaved, onChosen: onChosen)
             case .reselect(let key):
-                ReselectAreaView(model: model, address: key, onSaved: onSaved, onChosen: onChosen)
+                ReselectAreaView(model: model, address: key, onSaved: onSaved, onChosen: onChosen, onClose: onClose)
             }
         }
         .toolbar {
@@ -61,6 +61,7 @@ struct ReselectAreaView: View {
     let address: AddressKey
     let onSaved: () -> Void
     let onChosen: (AddressKey) -> Void
+    let onClose: () -> Void
 
     private enum Phase {
         case loading
@@ -89,8 +90,9 @@ struct ReselectAreaView: View {
     }
 
     private func load() async {
+        // Adressen finns inte längre, till exempel efter en synk: då finns inget att välja om, och flödet stängs.
         guard let saved = model.addresses.first(where: { $0.key == address }) else {
-            phase = .failed
+            onClose()
             return
         }
         let place = shortKommunName(saved.kommun)
@@ -106,35 +108,41 @@ struct ReselectAreaView: View {
 
     private var failedView: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "icloud.slash")
-                        .font(.system(.title3))
-                        .foregroundStyle(Color.Theme.warn)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Kunde inte kontrollera just nu")
-                            .font(.ui(20, weight: .heavy, relativeTo: .headline))
-                            .foregroundStyle(Color.Theme.warn)
-                        Text("Försök igen om en stund. Det betyder inte att kommunen saknas.")
-                            .font(.ui(16, weight: .semibold, relativeTo: .callout))
-                            .foregroundStyle(Color.Theme.text)
-                    }
-                }
-                Button {
-                    phase = .loading
-                    attempt += 1
-                } label: { PrimaryButtonLabel(title: "Försök igen") }
-                    .buttonStyle(.pressable)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.Theme.warnBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .padding(.horizontal, 24)
-            .padding(.top, 8)
+            TechnicalErrorCard { phase = .loading; attempt += 1 }
+                .padding(.horizontal, 24)
+                .padding(.top, 8)
         }
         .background(Color.Theme.bg.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// "Kunde inte kontrollera just nu" med Försök igen. Ett tekniskt fel säger aldrig att kommunen saknas.
+struct TechnicalErrorCard: View {
+    let onRetry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "icloud.slash")
+                    .font(.system(.title3))
+                    .foregroundStyle(Color.Theme.warn)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Kunde inte kontrollera just nu")
+                        .font(.ui(20, weight: .heavy, relativeTo: .headline))
+                        .foregroundStyle(Color.Theme.warn)
+                    Text("Försök igen om en stund. Det betyder inte att kommunen saknas.")
+                        .font(.ui(16, weight: .semibold, relativeTo: .callout))
+                        .foregroundStyle(Color.Theme.text)
+                }
+            }
+            Button(action: onRetry) { PrimaryButtonLabel(title: "Försök igen") }
+                .buttonStyle(.pressable)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.Theme.warnBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

@@ -235,15 +235,14 @@ struct HomeView: View {
     /// Efter ett område i flödet: ett nytt område ersätter adressen. Samma område som förut bekräftar det bara, och ett
     /// område som redan var sparat ersätter adressen men behåller sitt namn.
     private func finishAreaChange(_ card: AreaChangeCard) {
-        let new = model.addresses.first(where: { !knownKeys.contains($0.key) })?.key
-        let chosen = chosenKey
+        // Bara det valda området avgör. En adress som hushållet la till medan arket var öppet ska inte väljas.
+        guard let chosen = chosenKey else { return }
+        let wasSaved = knownKeys.contains(chosen)
         Task {
-            if let new {
-                await model.replaceArea(card, with: new, newWasSaved: false)
-            } else if let chosen, chosen != card.address {
-                await model.replaceArea(card, with: chosen, newWasSaved: true)
-            } else if case .moved = card.kind {
-                model.confirmArea(card)
+            if chosen == card.address {
+                if case .moved = card.kind { model.confirmArea(card) }
+            } else {
+                await model.replaceArea(card, with: chosen, newWasSaved: wasSaved)
             }
             await model.refreshAll(manual: false)
         }
@@ -866,4 +865,3 @@ private struct HouseholdJoinedCard: View {
         .background(Color.Theme.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
-
