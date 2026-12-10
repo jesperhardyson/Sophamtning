@@ -20,7 +20,12 @@ import se.hardyson.sophamtning.core.api.SourceMessage
 import se.hardyson.sophamtning.core.messages.AreaChangeCard
 import se.hardyson.sophamtning.core.messages.SourceMessageKey
 import se.hardyson.sophamtning.core.storage.AddressKey
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import se.hardyson.sophamtning.navigation.AddAddress
+import se.hardyson.sophamtning.navigation.AppNavigator
 import se.hardyson.sophamtning.navigation.AreaPicker
+import se.hardyson.sophamtning.navigation.Home
 import se.hardyson.sophamtning.navigation.ReselectArea
 import se.hardyson.sophamtning.navigation.finishAreaChange
 import se.hardyson.sophamtning.ui.area.ReselectAreaViewModel
@@ -101,6 +106,7 @@ class ReselectAreaTest {
         assertNull(screen.place)
         assertEquals(key(0), screen.changing)
         assertEquals(listOf("trakt-4"), app.dependencies.heldAreas.get(screen.held)?.hits?.map { it.id })
+        assertEquals(card(retired), app.dependencies.heldAreaChanges.get(key(0)))
     }
 
     @Test
@@ -131,5 +137,42 @@ class ReselectAreaTest {
         app.model.finishAreaChange(card(), null, newWasSaved = false)
         assertEquals(listOf(key(0)), addresses())
         assertFalse(app.model.state.value.sourceMessageMemory.isDismissed(SourceMessageKey(key(0).source, "omrade-2027-${hits[0].id}")))
+    }
+
+    /** Väntar tills villkoret gäller, medan huvudtrådens looper går. */
+    private fun waitUntil(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + 20_000_000_000L
+        while (!condition()) {
+            check(System.nanoTime() < deadline) { "Tog för lång tid" }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+    }
+
+    @Test
+    fun ettKortSomForsvunnitUnderFlodetLedeTillByteOchInteTillTvaAdresser() {
+        app.model.add(hits[0])
+        app.model.add(hits[1])
+        // Kortet fångas när flödet öppnas. Det syns inte längre på hemskärmen när området sparas, här för att inget meddelande gäller.
+        app.dependencies.heldAreaChanges.put(card())
+        val backStack = NavBackStack<NavKey>(Home, ReselectArea(key(0)))
+        val navigator = AppNavigator(backStack, app.model, CoroutineScope(Dispatchers.Main), app.dependencies.heldAreaChanges)
+        navigator.saved(key(1), wasSaved = true)
+        waitUntil { addresses() == listOf(key(1)) }
+        assertEquals(listOf<NavKey>(Home), backStack.toList())
+        assertNull(app.dependencies.heldAreaChanges.get(key(0)))
+    }
+
+    @Test
+    fun navigatorenTarOmradesbytetFranBackstackenOchErsatterInteViaSokIgen() {
+        app.model.add(hits[0])
+        app.model.add(hits[1])
+        app.dependencies.heldAreaChanges.put(card())
+        val picker = AreaPicker("", null, "x", changing = key(0), retired = true)
+        // En "Sök igen"-adress i samma backstack ska inte tas med: områdesbytet avgör.
+        val backStack = NavBackStack<NavKey>(Home, picker, AddAddress(replacing = key(1)))
+        val navigator = AppNavigator(backStack, app.model, CoroutineScope(Dispatchers.Main), app.dependencies.heldAreaChanges)
+        navigator.saved(key(1), wasSaved = true)
+        waitUntil { addresses() == listOf(key(1)) }
     }
 }

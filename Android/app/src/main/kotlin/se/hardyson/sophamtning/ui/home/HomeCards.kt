@@ -26,10 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import se.hardyson.sophamtning.LocalAppDependencies
-import se.hardyson.sophamtning.core.messages.AreaChangeCard
-import se.hardyson.sophamtning.ui.components.MessageCard
-import se.hardyson.sophamtning.ui.components.MessageLink
-import se.hardyson.sophamtning.ui.components.MessageStyle
 import se.hardyson.sophamtning.core.bin.CalendarFlipTimeline
 import se.hardyson.sophamtning.core.bin.EntranceTimeline
 import se.hardyson.sophamtning.core.dates.StockholmClock
@@ -48,6 +44,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import se.hardyson.sophamtning.core.home.HomeContent
+import se.hardyson.sophamtning.core.messages.AreaChangeCard
 import se.hardyson.sophamtning.ui.bin.BinLoaderView
 import se.hardyson.sophamtning.ui.components.AddressPlaceLine
 import se.hardyson.sophamtning.ui.components.AppSymbols
@@ -55,6 +52,9 @@ import se.hardyson.sophamtning.ui.components.CalendarTile
 import se.hardyson.sophamtning.ui.components.CapsTracking
 import se.hardyson.sophamtning.ui.components.ChipRow
 import se.hardyson.sophamtning.ui.components.Chevron
+import se.hardyson.sophamtning.ui.components.MessageCard
+import se.hardyson.sophamtning.ui.components.MessageLink
+import se.hardyson.sophamtning.ui.components.MessageStyle
 import se.hardyson.sophamtning.ui.components.isLargeText
 import se.hardyson.sophamtning.ui.theme.ThemeToken
 import se.hardyson.sophamtning.ui.theme.Weight

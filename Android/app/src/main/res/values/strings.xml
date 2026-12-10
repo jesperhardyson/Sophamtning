@@ -177,6 +177,7 @@
     <string name="search_source_publishes">%1$s publicerar inte alla adresser. Där väljer du i stället ditt tömningsområde.</string>
     <string name="area_picker_title">Välj område · %1$s</string>
     <string name="area_picker_retired_title">Välj nytt område</string>
+    <string name="area_choose_title">Välj område</string>
     <string name="reselect_loading">Hämtar områden</string>
     <string name="area_finder_date_label">Senaste tömning, %1$s</string>
     <string name="rename_limit">Namnet får vara högst %1$d tecken.</string>

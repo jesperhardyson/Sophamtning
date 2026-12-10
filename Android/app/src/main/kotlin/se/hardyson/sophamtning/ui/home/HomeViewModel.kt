@@ -2,6 +2,7 @@ package se.hardyson.sophamtning.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavKey
 import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -11,7 +12,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import se.hardyson.sophamtning.AppDependencies
 import se.hardyson.sophamtning.core.app.AppState
-import se.hardyson.sophamtning.core.reminders.PermissionResult
 import se.hardyson.sophamtning.core.app.visibleAreaChanges
 import se.hardyson.sophamtning.core.app.visibleSourceMessages
 import se.hardyson.sophamtning.core.dates.StockholmClock
@@ -19,10 +19,10 @@ import se.hardyson.sophamtning.core.home.HomeContent
 import se.hardyson.sophamtning.core.messages.ActiveSourceMessage
 import se.hardyson.sophamtning.core.messages.AreaChangeCard
 import se.hardyson.sophamtning.core.messages.AreaChanges
+import se.hardyson.sophamtning.core.reminders.PermissionResult
+import se.hardyson.sophamtning.core.storage.AddressKey
 import se.hardyson.sophamtning.navigation.AreaPicker
 import se.hardyson.sophamtning.navigation.ReselectArea
-import androidx.navigation3.runtime.NavKey
-import se.hardyson.sophamtning.core.storage.AddressKey
 
 /**
  * Hemskärmen, som HomeView.swift. Allt räknas från appens tillstånd och tiden [now], som räknas om när skärmen visas
@@ -109,9 +109,11 @@ class HomeViewModel(private val dependencies: AppDependencies) : ViewModel() {
 
     /**
      * Första skärmen i "Välj område igen": områdena för kommunen för ett flyttat område, eller bara efterföljarna för ett
-     * nedlagt område, utan sökning och utan "Hitta område".
+     * nedlagt område, utan "Hitta område". Kortet sparas, så att bytet görs klart även om kortet försvinner från hemskärmen
+     * medan flödet är öppet.
      */
     fun areaChangeScreen(card: AreaChangeCard): NavKey {
+        dependencies.heldAreaChanges.put(card)
         val retired = card.kind as? AreaChangeCard.Kind.Retired
         val address = model.state.value.address(card.address)
         if (retired == null || address == null) return ReselectArea(card.address)

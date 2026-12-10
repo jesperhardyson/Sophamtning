@@ -95,17 +95,16 @@ fun AreaPickerScreen(key: AreaPicker, navigator: AppNavigator) {
 /** Områdesvalet för områdena [heldId] i `HeldAreas`, med [title] i appfältet. Utan [place] finns inte "Hitta område". */
 @Composable
 fun AreaPickerView(title: String, place: String?, heldId: String, navigator: AppNavigator) {
-    val key = heldId
     val held = LocalAppDependencies.current.heldAreas.get(heldId)
     if (held == null) {
         // Appen har dödats och områdena finns inte kvar i minnet. Skärmen före hämtar dem igen.
-        LaunchedEffect(key) { navigator.back() }
+        LaunchedEffect(heldId) { navigator.back() }
         return
     }
     var query by rememberSaveable { mutableStateOf("") }
     val content = AreaPickerContent.make(held.hits, query, hasFinder = place != null)
     val notice = held.hits.firstNotNullOfOrNull { it.notice }
-    val warning = remember(key) { AreaWarning.make(notice, AreaSourceNote.notes(held.sources)) }
+    val warning = remember(heldId) { AreaWarning.make(notice, AreaSourceNote.notes(held.sources)) }
     val openFinder = { place?.let { navigator.open(AreaFinder(it)) } }
     ScreenScaffold(title = title, onBack = { navigator.back() }) { padding ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = PageMargin).padding(bottom = 24.dp)) {

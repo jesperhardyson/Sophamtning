@@ -33,14 +33,14 @@ fun ReselectAreaScreen(key: ReselectArea, navigator: AppNavigator) {
     when (val current = phase) {
         ReselectAreaViewModel.Phase.Closed -> {
             LaunchedEffect(key) { navigator.back() }
-            ScreenScaffold(title = "", onBack = { navigator.back() }) {}
+            ScreenScaffold(title = stringResource(R.string.area_choose_title), onBack = { navigator.back() }) {}
         }
-        ReselectAreaViewModel.Phase.Loading -> ScreenScaffold(title = "", onBack = { navigator.back() }) { padding ->
+        ReselectAreaViewModel.Phase.Loading -> ScreenScaffold(title = stringResource(R.string.area_choose_title), onBack = { navigator.back() }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 SearchingRow(stringResource(R.string.reselect_loading))
             }
         }
-        ReselectAreaViewModel.Phase.Failed -> ScreenScaffold(title = "", onBack = { navigator.back() }) { padding ->
+        ReselectAreaViewModel.Phase.Failed -> ScreenScaffold(title = stringResource(R.string.area_choose_title), onBack = { navigator.back() }) { padding ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = PageMargin).padding(top = 8.dp)) {
                 TechnicalErrorCard(vm::retry)
             }
