@@ -58,6 +58,7 @@ import se.hardyson.sophamtning.core.search.AreaPickerContent
 import se.hardyson.sophamtning.core.search.AreaRowContent
 import se.hardyson.sophamtning.core.search.AreaSourceNote
 import se.hardyson.sophamtning.core.search.AreaWarning
+import se.hardyson.sophamtning.core.storage.AddressKey
 import se.hardyson.sophamtning.navigation.AppNavigator
 import se.hardyson.sophamtning.navigation.AreaConfirm
 import se.hardyson.sophamtning.navigation.AreaFinder
@@ -87,18 +88,25 @@ import se.hardyson.sophamtning.core.search.AreaFinder as Finder
 /** "Välj område", som AreaPickerView.swift: varningen, sedan listan med Hitta område först och områdena. */
 @Composable
 fun AreaPickerScreen(key: AreaPicker, navigator: AppNavigator) {
-    val held = LocalAppDependencies.current.heldAreas.get(key.held)
+    val title = if (key.retired) stringResource(R.string.area_picker_retired_title) else stringResource(R.string.area_picker_title, key.title)
+    AreaPickerView(title, key.place, key.held, navigator)
+}
+
+/** Områdesvalet för områdena [heldId] i `HeldAreas`, med [title] i appfältet. Utan [place] finns inte "Hitta område". */
+@Composable
+fun AreaPickerView(title: String, place: String?, heldId: String, navigator: AppNavigator) {
+    val held = LocalAppDependencies.current.heldAreas.get(heldId)
     if (held == null) {
-        // Appen har dödats och områdena finns inte kvar i minnet. Skärmen före hämtar dem igen.
-        LaunchedEffect(key) { navigator.back() }
+        // Appen har dödats och områdena finns inte kvar i minnet. Flödet stängs, och områdena hämtas när det öppnas igen.
+        LaunchedEffect(heldId) { navigator.back() }
         return
     }
     var query by rememberSaveable { mutableStateOf("") }
-    val content = AreaPickerContent.make(held.hits, query, hasFinder = key.place != null)
+    val content = AreaPickerContent.make(held.hits, query, hasFinder = place != null)
     val notice = held.hits.firstNotNullOfOrNull { it.notice }
-    val warning = remember(key) { AreaWarning.make(notice, AreaSourceNote.notes(held.sources)) }
-    val openFinder = { key.place?.let { navigator.open(AreaFinder(it)) } }
-    ScreenScaffold(title = stringResource(R.string.area_picker_title, key.title), onBack = { navigator.back() }) { padding ->
+    val warning = remember(heldId) { AreaWarning.make(notice, AreaSourceNote.notes(held.sources)) }
+    val openFinder = { place?.let { navigator.open(AreaFinder(it)) } }
+    ScreenScaffold(title = title, onBack = { navigator.back() }) { padding ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = PageMargin).padding(bottom = 24.dp)) {
             FlowSearchField(query, { query = it }, placeholder = stringResource(R.string.area_search_placeholder), focus = false, modifier = Modifier.padding(top = 8.dp))
             // Under en sökning visas bara träffarna. Varningen kommer tillbaka när fältet töms.
@@ -116,7 +124,7 @@ fun AreaPickerScreen(key: AreaPicker, navigator: AppNavigator) {
                     content.hits.forEachIndexed { index, hit ->
                         if (index > 0) SectionDivider()
                         Row(
-                            Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.open(AreaConfirm(key.held, hit.id)) }.padding(horizontal = 20.dp, vertical = 16.dp),
+                            Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.open(AreaConfirm(heldId, hit.id)) }.padding(horizontal = 20.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -179,9 +187,11 @@ fun AreaConfirmScreen(key: AreaConfirm, navigator: AppNavigator) {
             PrimaryButton(
                 stringResource(R.string.area_save),
                 {
+                    // Om området redan var sparat före flödet avgör "Välj område igen" om det behåller sitt namn.
+                    val wasSaved = dependencies.model.state.value.address(AddressKey(hit.source, hit.id)) != null
                     val saved = dependencies.model.save(hit)
                     saveFailed = saved == null
-                    saved?.let(navigator::saved)
+                    saved?.let { navigator.saved(it, wasSaved) }
                 },
                 Modifier.padding(horizontal = PageMargin, vertical = 8.dp),
             )

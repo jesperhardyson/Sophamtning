@@ -169,7 +169,15 @@ private fun Answer(result: KommunViewModel.Result, setQuery: (String) -> Unit, r
                 messageColor = ThemeToken.Text.color,
             )
         }
-        KommunAnswer.Unavailable -> AnswerCard(ThemeToken.WarnBg.color) {
+        KommunAnswer.Unavailable -> TechnicalErrorCard(retry)
+    }
+}
+
+/** "Kunde inte kontrollera just nu" med Försök igen. Ett tekniskt fel säger aldrig att kommunen saknas. */
+@Composable
+fun TechnicalErrorCard(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        AnswerCard(ThemeToken.WarnBg.color) {
             IconAndText(
                 icon = AppSymbols.ErrorOutline,
                 tint = ThemeToken.Warn.color,
@@ -177,7 +185,7 @@ private fun Answer(result: KommunViewModel.Result, setQuery: (String) -> Unit, r
                 message = stringResource(R.string.kommun_unavailable_text),
                 messageColor = ThemeToken.Text.color,
             )
-            PrimaryButton(stringResource(R.string.action_retry), retry)
+            PrimaryButton(stringResource(R.string.action_retry), onRetry)
         }
     }
 }

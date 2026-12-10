@@ -15,6 +15,8 @@ import se.hardyson.sophamtning.core.api.SoporApi
 import se.hardyson.sophamtning.core.app.AppModel
 import se.hardyson.sophamtning.core.bin.ShownOnce
 import se.hardyson.sophamtning.core.kommun.PlaceIndex
+import se.hardyson.sophamtning.core.messages.AreaChangeCard
+import se.hardyson.sophamtning.core.storage.AddressKey
 import se.hardyson.sophamtning.reminders.NotificationPermission
 
 /**
@@ -29,6 +31,8 @@ class AppDependencies(
     val placeIndex: () -> PlaceIndex?,
     /** Områdena som visas i områdesvalet, i minnet. Backstacken sparar bara deras id. */
     val heldAreas: HeldAreas = HeldAreas(),
+    /** Korten för områden som byts, som de såg ut när flödet öppnades. */
+    val heldAreaChanges: HeldAreaChanges = HeldAreaChanges(),
     /** Innehållet i `CHANGELOG.md` som följer med appen, eller `null` när filen inte finns, som före den första releasen. */
     val changelog: () -> String? = { null },
     /** Kärlen som redan har spelat sitt första varv i den här processen, så att det inte spelas igen vid retur. */
@@ -65,3 +69,21 @@ class HeldAreas {
 }
 
 val LocalAppDependencies = staticCompositionLocalOf<AppDependencies> { error("AppDependencies saknas") }
+
+/**
+ * Kortet för ett område som byts, som det såg ut när "Välj område igen" öppnades, som iOS fångar kortet vid starten. Kortet
+ * kan försvinna från hemskärmen medan flödet är öppet, till exempel när dagen går över, och bytet ska ändå göras klart.
+ */
+class HeldAreaChanges {
+    private val held = ConcurrentHashMap<AddressKey, AreaChangeCard>()
+
+    fun put(card: AreaChangeCard) {
+        held[card.address] = card
+    }
+
+    fun get(address: AddressKey): AreaChangeCard? = held[address]
+
+    fun remove(address: AddressKey) {
+        held.remove(address)
+    }
+}

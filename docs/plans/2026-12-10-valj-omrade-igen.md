@@ -18,7 +18,7 @@
 - Kortet för ett nedlagt område har inget kryss.
 - Fälten `retiredOn` och `replacedBy` blir `nil` när de saknas, är `null` eller är trasiga. En tom lista blir `nil`.
 - "I dag" är `StockholmClock.today(now:)`.
-- All text och alla kommentarer på svenska. iOS-commits är `feat:`/`test:`, Android-commits `build:`.
+- All text och alla kommentarer på svenska. iOS-commits är `feat:`/`test:`. Android-commits är `build:`, men PR:en för Android får titeln `feat:` och släpper Android 1.0.0.
 
 ## Granskningsfokus
 
@@ -158,7 +158,7 @@
 
 Därefter: hela UI-sviten en gång, en PR med titeln ovan, och ett testbygge till Jespers iPhone.
 
-## PR 2 (Android): `build: Välj område igen när källan ändrar områdena`
+## PR 2 (Android): `feat: Välj område igen i Android-appen`
 
 Samma beteende och samma tester, i Kotlin:
 

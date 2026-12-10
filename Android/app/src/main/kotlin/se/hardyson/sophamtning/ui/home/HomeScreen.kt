@@ -197,6 +197,14 @@ private fun Filled(
         for (item in ui.messages) {
             SourceMessageCard(item, ui.state.sourceNames[item.source], onOpen = context::openWebLink, onClose = { vm.dismissMessage(item) })
         }
+        for (card in ui.areaChanges) {
+            AreaChangeCardView(
+                card,
+                onChange = { navigator.open(vm.areaChangeScreen(card)) },
+                onClose = if (card.closable) ({ vm.dismissAreaMessage(card) }) else null,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        }
         if (ui.showsReminderOffer) {
             ReminderOfferCard(onAccept = { vm.acceptReminderOffer(primary.key) }, onDecline = vm::declineReminderOffer, modifier = Modifier.padding(bottom = 16.dp))
         }

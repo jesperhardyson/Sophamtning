@@ -74,8 +74,28 @@ private fun AppModel.visibleIds() = state.value.visibleSourceMessages(StockholmC
 
 private fun model(api: MessagesApi, dir: File, at: Instant, scope: CoroutineScope) = AppModel(api, LocalStore(dir), DisabledNotifications, DisabledLiveActivities, { at }, scope)
 
+private val omradesmeddelande = SourceMessage(id = "omrade-2027-trakt-1", title = "Områdena ändras", text = "Bor du på någon av orterna, välj område igen.", url = null, validFrom = day("2026-11-17"), validTo = day("2027-03-31"))
+
 // Från AppModelSourceMessagesTests på iOS.
 class AppModelSourceMessagesTest {
+    @Test
+    fun omradesmeddelandeVisasSomOmradeskort() = runTest {
+        val s = setup(messages = listOf(rutter, omradesmeddelande))
+        s.model.refreshAll(manual = false)
+        val today = StockholmClock.today(now)
+        assertEquals(listOf("nya-rutter-2026"), s.model.state.value.visibleSourceMessages(today).map { it.message.id })
+        val cards = s.model.state.value.visibleAreaChanges(today)
+        assertEquals(listOf("omrade-2027-trakt-1"), cards.map { it.message?.id })
+        assertEquals(s.model.state.value.addresses.first().key, cards.first().address)
+        // Notisen kommer som förut, en gång i bakgrunden.
+        val b = setup(messages = emptyList())
+        b.model.refreshAll(manual = false)
+        b.api.messages = listOf(omradesmeddelande)
+        b.clock.set(later)
+        b.model.refreshAll(manual = false, context = RefreshContext.Background)
+        assertEquals(listOf("Områdena ändras"), b.reminders.delivered.map { it.body })
+    }
+
     @Test
     fun nyttIForgrundenVisarKortetUtanNotis() = runTest {
         val s = setup()

@@ -24,9 +24,18 @@ data object KommunCheck : NavKey
 /**
  * Välj område. [place] är platsen som områdena hämtades för. Utan plats finns inte "Vet du inte vilket område?".
  * [held] är id:t för områdena och källorna i `HeldAreas`, så att backstacken förblir liten.
+ * [changing] är adressen vars område byts ("Välj område igen"), och [retired] att området är nedlagt: då visas bara
+ * efterföljarna, med rubriken "Välj nytt område".
  */
 @Serializable
-data class AreaPicker(val title: String, val place: String?, val held: String) : NavKey
+data class AreaPicker(val title: String, val place: String?, val held: String, val changing: AddressKey? = null, val retired: Boolean = false) : NavKey
+
+/**
+ * Välj område igen för ett flyttat område: områdena för kommunen som adressen [address] hör till hämtas när skärmen
+ * öppnas, och sedan visas områdesvalet.
+ */
+@Serializable
+data class ReselectArea(val address: AddressKey) : NavKey
 
 /** När tömdes ditt kärl senast? */
 @Serializable
@@ -44,7 +53,7 @@ data class FullSchedule(val key: AddressKey) : NavKey
 
 /** Skärmarna i flödet Lägg till adress, som tas bort från backstacken när en adress har sparats. */
 val NavKey.isAddFlow: Boolean
-    get() = this is AddAddress || this is KommunCheck || this is AreaPicker || this is AreaFinder || this is AreaConfirm
+    get() = this is AddAddress || this is KommunCheck || this is AreaPicker || this is AreaFinder || this is AreaConfirm || this is ReselectArea
 
 /** Byt namn på adressen, som en helskärmsdialog med fältet och Spara i appfältet. */
 @Serializable
