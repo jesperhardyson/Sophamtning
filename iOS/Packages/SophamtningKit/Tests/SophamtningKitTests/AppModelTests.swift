@@ -261,3 +261,16 @@ private func areaModel(_ temp: TempDir, scheduler: any NotificationScheduling = 
     #expect(only.isPrimary)
     #expect(only.notificationsOn)
 }
+
+@Test @MainActor func efterfoljarenSomArHuvudadressForblirDet() async throws {
+    let temp = TempDir()
+    let model = AppModel(api: AreaAPI(base: try response()), store: LocalStore(directory: temp.url), now: { fixedNow }, scheduler: DeliveryRecorder())
+    model.add(areaHit("trakt-1"))
+    model.add(areaHit("trakt-4-norr"))
+    model.setPrimary(key("trakt-4-norr"))
+    await model.refreshAll(manual: false)
+    let card = AreaChangeCard(address: key("trakt-1"), kind: .moved, message: nil, title: "", text: "", buttonTitle: "")
+    #expect(await model.replaceArea(card, with: key("trakt-4-norr"), newWasSaved: true))
+    #expect(model.addresses.map(\.key) == [key("trakt-4-norr")])
+    #expect(model.addresses.first?.isPrimary == true)
+}

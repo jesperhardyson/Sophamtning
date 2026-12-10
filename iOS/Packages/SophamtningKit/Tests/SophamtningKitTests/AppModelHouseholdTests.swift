@@ -69,10 +69,13 @@ private final class CountingHousehold: HouseholdSync, @unchecked Sendable {
     let removalFails: Bool
     /// Delningen av en adress kastar.
     let shareFails: Bool
-    init(_ inner: InMemoryHouseholdSync, removalFails: Bool = false, shareFails: Bool = false) {
+    /// Att sluta dela en adress kastar.
+    let unshareFails: Bool
+    init(_ inner: InMemoryHouseholdSync, removalFails: Bool = false, shareFails: Bool = false, unshareFails: Bool = false) {
         self.inner = inner
         self.removalFails = removalFails
         self.shareFails = shareFails
+        self.unshareFails = unshareFails
     }
     var markCalls: Int { lock.withLock { marks } }
     var removeExpiredCalls: Int { lock.withLock { expiredCalls } }
@@ -82,7 +85,10 @@ private final class CountingHousehold: HouseholdSync, @unchecked Sendable {
         if shareFails { throw URLError(.notConnectedToInternet) }
         try await inner.share(address)
     }
-    func unshare(_ key: AddressKey) async throws { try await inner.unshare(key) }
+    func unshare(_ key: AddressKey) async throws {
+        if unshareFails { throw URLError(.notConnectedToInternet) }
+        try await inner.unshare(key)
+    }
     func mark(_ placedOut: PlacedOut) async throws {
         lock.withLock { marks += 1 }
         try await inner.mark(placedOut)
@@ -1001,8 +1007,55 @@ private func storgatanHit() -> SearchHit {
     await settle(model) { model.startHousehold() }
 
     model.add(storgatanHit())
-    #expect(await model.replaceArea(areaCard(for: home), with: storgatan, newWasSaved: false))
+    #expect(await model.replaceArea(areaCard(for: home), with: storgatan, newWasSaved: false) == false)
 
-    #expect(model.addresses.map(\.key) == [storgatan])
+    #expect(model.addresses.map(\.key) == [home])
     #expect(await currentState(sync).addresses.map(\.address.key) == [home])
+    #expect(model.lastStorageError == "Kunde inte byta området i hushållet. Försök igen.")
+}
+
+@Test @MainActor func delningMisslyckasBehallerSparadNy() async throws {
+    let temp = TempDir()
+    let shared = [HouseholdAddress(address: address(home, name: "Hemma"), addedBy: "jag")]
+    let sync = CountingHousehold(InMemoryHouseholdSync(state: householdState(addresses: shared)), shareFails: true)
+    let model = try await makeModel(sync, scheduler: FakeScheduler(), clock: TestClock(noon), directory: temp.url)
+    await settle(model) { model.startHousehold() }
+
+    model.add(storgatanHit())
+    #expect(await model.replaceArea(areaCard(for: home), with: storgatan, newWasSaved: true) == false)
+    #expect(Set(model.addresses.map(\.key)) == [home, storgatan])
+}
+
+@Test @MainActor func slutaDelaGamlaMisslyckas() async throws {
+    let temp = TempDir()
+    let shared = [HouseholdAddress(address: address(home, name: "Hemma"), addedBy: "jag")]
+    let sync = CountingHousehold(InMemoryHouseholdSync(state: householdState(addresses: shared)), unshareFails: true)
+    let model = try await makeModel(sync, scheduler: FakeScheduler(), clock: TestClock(noon), directory: temp.url)
+    await settle(model) { model.startHousehold() }
+
+    model.add(storgatanHit())
+    await settle(model) { _ = await model.replaceArea(areaCard(for: home), with: storgatan, newWasSaved: false) }
+
+    #expect(model.addresses.map(\.key) == [home])
+    #expect(model.isShared(home))
+    #expect(model.lastStorageError == "Kunde inte byta området i hushållet. Försök igen.")
+}
+
+@Test @MainActor func delatOmradeKommerInteTillbaka() async throws {
+    let temp = TempDir()
+    let shared = [HouseholdAddress(address: address(home, name: "Hemma"), addedBy: "jag")]
+    let sync = InMemoryHouseholdSync(state: householdState(addresses: shared))
+    let model = try await makeModel(sync, scheduler: FakeScheduler(), clock: TestClock(noon), directory: temp.url)
+    await settle(model) { model.startHousehold() }
+
+    model.add(storgatanHit())
+    await settle(model) { _ = await model.replaceArea(areaCard(for: home), with: storgatan, newWasSaved: false) }
+    // Läget från hushållet: den gamla delas inte längre, den nya delas.
+    await settle(model) { await sync.fetchChanges() }
+
+    let only = try #require(model.addresses.first)
+    #expect(model.addresses.count == 1)
+    #expect(only.key == storgatan)
+    #expect(only.displayName == "Hemma")
+    #expect(only.isPrimary)
 }

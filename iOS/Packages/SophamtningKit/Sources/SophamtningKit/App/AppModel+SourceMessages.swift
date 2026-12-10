@@ -41,6 +41,7 @@ extension AppModel {
         saveSourceMessageMemory()
     }
 
+    /// Bara för kort om flyttade områden (`.moved`): ett nedlagt område går inte att stänga bort utan att välja nytt.
     /// Samma område valt igen: kortet stängs och meddelandet räknas som sett, så att ingen notis kommer för det.
     public func confirmArea(_ card: AreaChangeCard) {
         guard let message = card.message else { return }
@@ -49,18 +50,23 @@ extension AppModel {
 
     /// Ett nytt område har sparats av adressflödet, och den gamla adressen byts mot det. `newWasSaved` säger om nyckeln
     /// fanns sparad innan flödet öppnades: då behåller den sitt namn men tar den gamlas huvudadress och notisval.
-    /// Meddelandet om det nya området stängs och räknas som sett. Delades den gamla delas den nya, och den gamla slutar
-    /// delas först när det har gått. Det lokala bytet görs ändå. Svaret är om bytet lyckades.
+    /// Meddelandet om det nya området stängs och räknas som sett.
+    /// Är den gamla delad i hushållet går hushållet först: den nya delas och den gamla slutar delas, och först sedan byts
+    /// adressen lokalt. Annars skulle hushållet lägga tillbaka den gamla bredvid den nya. Går något av stegen fel ändras
+    /// inget lokalt, och en ny adress som flödet nyss sparade tas bort igen. Svaret är om bytet lyckades.
     @discardableResult
     public func replaceArea(_ card: AreaChangeCard, with new: AddressKey, newWasSaved: Bool) async -> Bool {
         let old = card.address
-        let wasShared = isShared(old)
+        if isShared(old) {
+            guard await setShared(true, for: new), await setShared(false, for: old) else {
+                if !newWasSaved { remove(new) }
+                lastStorageError = "Kunde inte byta området i hushållet. Försök igen."
+                return false
+            }
+        }
         guard replaceAddress(old, with: new, keepingNewName: newWasSaved) else { return false }
         if let message = card.message, let id = AreaChanges.messageId(message.id, movedFrom: old.id, to: new.id) {
             markAreaMessageHandled(SourceMessageKey(source: new.source, id: id))
-        }
-        if wasShared, await setShared(true, for: new) {
-            _ = await setShared(false, for: old)
         }
         return true
     }
