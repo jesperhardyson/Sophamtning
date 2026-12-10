@@ -41,6 +41,36 @@ extension AppModel {
         saveSourceMessageMemory()
     }
 
+    /// Samma område valt igen: kortet stängs och meddelandet räknas som sett, så att ingen notis kommer för det.
+    public func confirmArea(_ card: AreaChangeCard) {
+        guard let message = card.message else { return }
+        markAreaMessageHandled(SourceMessageKey(source: card.address.source, id: message.id))
+    }
+
+    /// Ett nytt område har sparats av adressflödet, och den gamla adressen byts mot det. `newWasSaved` säger om nyckeln
+    /// fanns sparad innan flödet öppnades: då behåller den sitt namn men tar den gamlas huvudadress och notisval.
+    /// Meddelandet om det nya området stängs och räknas som sett. Delades den gamla delas den nya, och den gamla slutar
+    /// delas först när det har gått. Det lokala bytet görs ändå. Svaret är om bytet lyckades.
+    @discardableResult
+    public func replaceArea(_ card: AreaChangeCard, with new: AddressKey, newWasSaved: Bool) async -> Bool {
+        let old = card.address
+        let wasShared = isShared(old)
+        guard replaceAddress(old, with: new, keepingNewName: newWasSaved) else { return false }
+        if let message = card.message, let id = AreaChanges.messageId(message.id, movedFrom: old.id, to: new.id) {
+            markAreaMessageHandled(SourceMessageKey(source: new.source, id: id))
+        }
+        if wasShared, await setShared(true, for: new) {
+            _ = await setShared(false, for: old)
+        }
+        return true
+    }
+
+    private func markAreaMessageHandled(_ key: SourceMessageKey) {
+        sourceMessageMemory.markSeen([key])
+        sourceMessageMemory.dismiss(key)
+        saveSourceMessageMemory()
+    }
+
     /// Valet Meddelanden från källan. Frågar aldrig om tillstånd för notiser.
     @discardableResult
     public func setSourceMessages(_ on: Bool) -> Bool {
