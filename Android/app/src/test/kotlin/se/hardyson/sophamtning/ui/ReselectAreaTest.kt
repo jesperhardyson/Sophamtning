@@ -118,7 +118,7 @@ class ReselectAreaTest {
     @Test
     fun sammaOmradeBekraftarBaraMeddelandet() = onMain {
         app.model.add(hits[0])
-        app.model.finishAreaChange(card(), key(0), newWasSaved = true)
+        app.model.finishAreaChange(key(0), card(), key(0), newWasSaved = true)
         assertEquals(listOf(key(0)), addresses())
         assertTrue(app.model.state.value.sourceMessageMemory.isDismissed(SourceMessageKey(key(0).source, "omrade-2027-${hits[0].id}")))
     }
@@ -127,14 +127,23 @@ class ReselectAreaTest {
     fun ettNyttOmradeErsatterAdressen() = onMain {
         app.model.add(hits[0])
         app.model.add(hits[1])
-        app.model.finishAreaChange(card(), key(1), newWasSaved = false)
+        app.model.finishAreaChange(key(0), card(), key(1), newWasSaved = false)
+        assertEquals(listOf(key(1)), addresses())
+    }
+
+    @Test
+    fun utanKortErsattsAdressenAndaNarEttNyttOmradeValts() = onMain {
+        // Appen har dödats under flödet och kortet syns inte längre: den gamla adressen får ändå inte bli kvar.
+        app.model.add(hits[0])
+        app.model.add(hits[1])
+        app.model.finishAreaChange(key(0), null, key(1), newWasSaved = false)
         assertEquals(listOf(key(1)), addresses())
     }
 
     @Test
     fun utanValtOmradeAndrasIngenting() = onMain {
         app.model.add(hits[0])
-        app.model.finishAreaChange(card(), null, newWasSaved = false)
+        app.model.finishAreaChange(key(0), card(), null, newWasSaved = false)
         assertEquals(listOf(key(0)), addresses())
         assertFalse(app.model.state.value.sourceMessageMemory.isDismissed(SourceMessageKey(key(0).source, "omrade-2027-${hits[0].id}")))
     }

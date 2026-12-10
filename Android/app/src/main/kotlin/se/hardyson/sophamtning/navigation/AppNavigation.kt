@@ -56,7 +56,7 @@ class AppNavigator(
         // Schemat för den nya adressen hämtas direkt, och för ett byte av område först när adressen har bytts.
         scope.launch {
             if (changing != null) {
-                model.finishAreaChange(card, new, wasSaved)
+                model.finishAreaChange(changing, card, new, wasSaved)
                 heldChanges.remove(changing)
             } else {
                 model.refreshAll(manual = false)

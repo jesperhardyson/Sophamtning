@@ -540,7 +540,7 @@ class AppModel(
      * Ersätter en adress som källan inte längre känner igen med en nyss sparad. Namn, huvudadress och notisval följer med,
      * och den gamla tas bort först när den nya är sparad. Allt sparas i ett steg.
      */
-    fun replace(old: AddressKey, new: AddressKey): Boolean = replaceAddress(old, new, keepingNewName = false)
+    fun replace(old: AddressKey, new: AddressKey, keepingNewName: Boolean = false): Boolean = replaceAddress(old, new, keepingNewName)
 
     /** Bytet bakom [replace] och [replaceArea]. [keepingNewName] låter en adress som redan fanns sparad behålla sitt namn. */
     private fun replaceAddress(old: AddressKey, new: AddressKey, keepingNewName: Boolean): Boolean {

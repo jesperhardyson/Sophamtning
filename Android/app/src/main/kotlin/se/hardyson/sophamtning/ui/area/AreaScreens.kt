@@ -97,7 +97,7 @@ fun AreaPickerScreen(key: AreaPicker, navigator: AppNavigator) {
 fun AreaPickerView(title: String, place: String?, heldId: String, navigator: AppNavigator) {
     val held = LocalAppDependencies.current.heldAreas.get(heldId)
     if (held == null) {
-        // Appen har dödats och områdena finns inte kvar i minnet. Skärmen före hämtar dem igen.
+        // Appen har dödats och områdena finns inte kvar i minnet. Flödet stängs, och områdena hämtas när det öppnas igen.
         LaunchedEffect(heldId) { navigator.back() }
         return
     }
