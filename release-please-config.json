@@ -22,7 +22,8 @@
       ]
     },
     "Android": {
-      "component": "android"
+      "component": "android",
+      "release-as": "1.0.0"
     }
   }
 }
