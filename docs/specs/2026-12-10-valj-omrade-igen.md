@@ -72,7 +72,7 @@ En delad adress som byts delas på nytt som den nya adressen, och den gamla slut
 
 ## Android
 
-Samma beteende, med logiken i `Android/core` och vyerna i Compose, i en egen PR med `build:`, eftersom Android inte är släppt.
+Samma beteende, med logiken i `Android/core` och vyerna i Compose, i en egen PR med `feat:`. PR:en släpper också Android som 1.0.0 med Release Please (`release-as: 1.0.0`), och 1.0.0 får raden "Första versionen av Sophämtning för Android" i changelogen. *(Jesper valde detta 2026-12-10.)*
 
 ## Tester
 
