@@ -16,7 +16,18 @@ extension AppModel {
     public var visibleSourceMessages: [ActiveSourceMessage] {
         // Schemana är inte observerade, men räknaren är det.
         _ = scheduleRevision
-        return activeSourceMessages().filter { !sourceMessageMemory.isDismissed($0.key) }
+        return activeSourceMessages().filter { !AreaChanges.isAreaMessage($0.message) && !sourceMessageMemory.isDismissed($0.key) }
+    }
+
+    /// Korten för adresser vars område flyttar eller läggs ner, i adresslistans ordning. Områdesmeddelandena visas här
+    /// och inte i `visibleSourceMessages`.
+    public var visibleAreaChanges: [AreaChangeCard] {
+        _ = scheduleRevision
+        var responses: [AddressKey: AddressResponse] = [:]
+        for address in addresses {
+            if let response = schedules[address.key]?.response { responses[address.key] = response }
+        }
+        return AreaChanges.cards(addresses: addresses, responses: responses, memory: sourceMessageMemory, today: StockholmClock.today(now: now()))
     }
 
     /// Källans namn från den sparade källistan, eller `nil` när listan inte har hämtats.
