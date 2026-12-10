@@ -6,6 +6,8 @@ import SwiftUI
 struct AreaFinderSheet: View {
     let model: AppModel
     let onSaved: () -> Void
+    /// Får nyckeln till området som valdes, strax före `onSaved`.
+    let onChosen: (AddressKey) -> Void
     /// "Välj område själv": stänger arket så att områdeslistan syns.
     let onOther: () -> Void
 
@@ -22,9 +24,10 @@ struct AreaFinderSheet: View {
     @State private var saveFailed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(model: AppModel, place: String, onSaved: @escaping () -> Void, onOther: @escaping () -> Void) {
+    init(model: AppModel, place: String, onSaved: @escaping () -> Void, onChosen: @escaping (AddressKey) -> Void = { _ in }, onOther: @escaping () -> Void) {
         self.model = model
         self.onSaved = onSaved
+        self.onChosen = onChosen
         self.onOther = onOther
         _finder = State(initialValue: AreaFinder(api: model.api, place: place))
     }
@@ -120,7 +123,7 @@ struct AreaFinderSheet: View {
         .sheet(item: $chosen) { selection in
             let hit = selection.hit
             AreaConfirmSheet(saveFailed: saveFailed, hit: hit, onSave: {
-                let saved = save(hit, in: model, onSaved: onSaved)
+                let saved = save(hit, in: model, onSaved: { onChosen(AddressKey(source: hit.source, id: hit.id)); onSaved() })
                 saveFailed = !saved
             }, onOther: { chosen = nil })
         }

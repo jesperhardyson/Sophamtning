@@ -13,9 +13,12 @@ public struct MessageCard: View {
     public struct Link {
         public let title: String
         public let open: () -> Void
+        /// En knapp som gör något i appen, inte en länk som öppnar en sida: VoiceOver läser den som en knapp.
+        public let isButton: Bool
 
-        public init(title: String, open: @escaping () -> Void) {
+        public init(title: String, isButton: Bool = false, open: @escaping () -> Void) {
             self.title = title
+            self.isButton = isButton
             self.open = open
         }
     }
@@ -69,7 +72,7 @@ public struct MessageCard: View {
                                 .multilineTextAlignment(.leading)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(.isLink)
+                        .accessibilityAddTraits(link.isButton ? [] : .isLink)
                         .padding(.top, 6)
                     }
                 }

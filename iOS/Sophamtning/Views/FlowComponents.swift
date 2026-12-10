@@ -11,6 +11,8 @@ enum AddRoute: Hashable {
     /// `place` är platsen som områdena hämtades för. Utan plats finns inte "Hitta område med senaste tömningen".
     /// `sources` är källorna som svarade, med förklaringen överst i områdesvalet.
     case areas(title: String, place: String?, hits: [SearchHit], sources: [AreaSource])
+    /// Områdesvalet för kommunen som den sparade adressen hör till, hämtat när vyn öppnas ("Välj område igen").
+    case reselect(AddressKey)
 }
 
 /// Adressflödet i ett ark. Efter en sparad adress anropas `onSaved`, som stänger arket.
@@ -19,6 +21,8 @@ struct AddFlowView: View {
     let root: AddRoute
     let onClose: () -> Void
     let onSaved: () -> Void
+    /// Nyckeln till området som valdes, strax före `onSaved`. Bara områdesvalen anropar den.
+    var onChosen: (AddressKey) -> Void = { _ in }
 
     var body: some View {
         NavigationStack {
@@ -34,7 +38,9 @@ struct AddFlowView: View {
             case .kommun: KommunCheckView(model: model)
             case .search(let source): SearchView(model: model, presetSource: source, onSaved: onSaved)
             case .areas(let title, let place, let hits, let sources):
-                AreaPickerView(model: model, title: title, place: place, hits: hits, sources: sources, onSaved: onSaved)
+                AreaPickerView(model: model, title: title, place: place, hits: hits, sources: sources, onSaved: onSaved, onChosen: onChosen)
+            case .reselect(let key):
+                ReselectAreaView(model: model, address: key, onSaved: onSaved, onChosen: onChosen)
             }
         }
         .toolbar {
@@ -45,6 +51,90 @@ struct AddFlowView: View {
                 }
             }
         }
+    }
+}
+
+/// "Välj område igen": hämtar områdena för adressens kommun när vyn öppnas och visar sedan områdesvalet. Går hämtningen
+/// inte visas samma fel som i kommunfrågan, med Försök igen. Ett tekniskt fel säger aldrig att kommunen saknas.
+struct ReselectAreaView: View {
+    let model: AppModel
+    let address: AddressKey
+    let onSaved: () -> Void
+    let onChosen: (AddressKey) -> Void
+
+    private enum Phase {
+        case loading
+        case failed
+        case loaded(title: String, place: String, response: SearchResponse)
+    }
+
+    @State private var phase = Phase.loading
+    @State private var attempt = 0
+
+    var body: some View {
+        switch phase {
+        case .loading:
+            ProgressView("Hämtar områden")
+                .font(.ui(17, weight: .semibold, relativeTo: .body))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.Theme.bg.ignoresSafeArea())
+                .navigationBarTitleDisplayMode(.inline)
+                .task(id: attempt) { await load() }
+        case .failed:
+            failedView
+        case .loaded(let title, let place, let response):
+            AreaPickerView(model: model, title: title, place: place, hits: response.addresses, sources: response.sources,
+                           onSaved: onSaved, onChosen: onChosen)
+        }
+    }
+
+    private func load() async {
+        guard let saved = model.addresses.first(where: { $0.key == address }) else {
+            phase = .failed
+            return
+        }
+        let place = shortKommunName(saved.kommun)
+        let response = try? await model.api.areas(place: place)
+        guard !Task.isCancelled else { return }
+        // Inga områden alls är inget svar att visa: kommunen har områden, så det är ett fel.
+        guard let response, !response.addresses.isEmpty else {
+            phase = .failed
+            return
+        }
+        phase = .loaded(title: kommunDisplayName(saved.kommun), place: place, response: response)
+    }
+
+    private var failedView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "icloud.slash")
+                        .font(.system(.title3))
+                        .foregroundStyle(Color.Theme.warn)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Kunde inte kontrollera just nu")
+                            .font(.ui(20, weight: .heavy, relativeTo: .headline))
+                            .foregroundStyle(Color.Theme.warn)
+                        Text("Försök igen om en stund. Det betyder inte att kommunen saknas.")
+                            .font(.ui(16, weight: .semibold, relativeTo: .callout))
+                            .foregroundStyle(Color.Theme.text)
+                    }
+                }
+                Button {
+                    phase = .loading
+                    attempt += 1
+                } label: { PrimaryButtonLabel(title: "Försök igen") }
+                    .buttonStyle(.pressable)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.Theme.warnBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+        }
+        .background(Color.Theme.bg.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -28,7 +28,8 @@ struct UITestAPI: SoporAPI {
         // Avesta har ett schema som gäller till ett visst datum. Testgatan är en live-källa utan sådant.
         if url.path.contains("/adress/avesta/") {
             let response: AddressResponse = try Self.load("uitest-adress-avesta")
-            return UITestSupport.endsSoon ? Self.endingSoon(response) : response
+            let shown = UITestSupport.endsSoon ? Self.endingSoon(response) : response
+            return UITestSupport.areaMoved && url.path.hasSuffix("/trakt-1") ? Self.withAreaMessage(shown) : shown
         }
         // Testgatan 4 har ett schema utan kommande hämtningar.
         if url.path.contains("/testgatan-4_") { return try Self.load("uitest-adress-tom") }
@@ -48,6 +49,21 @@ struct UITestAPI: SoporAPI {
             events: response.events, bins: response.bins, fractions: response.fractions, links: response.links,
             updatedAt: response.updatedAt, schedule: SchedulePeriod(until: until, reason: response.schedule?.reason),
             messages: response.messages
+        )
+    }
+
+    /// Samma svar med ett områdesmeddelande, som när källan flyttar orter mellan områden.
+    private static func withAreaMessage(_ response: AddressResponse) -> AddressResponse {
+        let today = StockholmClock.today(now: Date())
+        let message = SourceMessage(
+            id: "omrade-2027-trakt-1", title: "Orter flyttar till andra områden",
+            text: "Några orter byter område från 2027. Kontrollera att ditt område stämmer.", url: nil,
+            validFrom: today.adding(days: -1), validTo: today.adding(days: 365)
+        )
+        return AddressResponse(
+            today: response.today, address: response.address, next: response.next, summary: response.summary,
+            events: response.events, bins: response.bins, fractions: response.fractions, links: response.links,
+            updatedAt: response.updatedAt, schedule: response.schedule, messages: response.messages + [message], area: response.area
         )
     }
 
@@ -95,6 +111,9 @@ enum UITestSupport {
 
     /// `-uitest-schemat-slutar`: Avestas schema gäller bara 10 dagar till.
     static var endsSoon: Bool { ProcessInfo.processInfo.arguments.contains("-uitest-schemat-slutar") }
+
+    /// `-uitest-omrade-flyttat`: Askön (Område 1) har ett meddelande om att orter flyttar mellan områden.
+    static var areaMoved: Bool { ProcessInfo.processInfo.arguments.contains("-uitest-omrade-flyttat") }
 
     static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-uitest") || runsEntrance }
 
