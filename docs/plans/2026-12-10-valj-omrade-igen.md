@@ -32,7 +32,7 @@
 
 ## PR 1 (iOS): `feat: Välj område igen när källan ändrar områdena`
 
-### Uppgift 1: Avkodning av nedlagda områden
+### Task 1: Avkodning av nedlagda områden
 
 **Filer:**
 - Ändra: `iOS/Packages/SophamtningKit/Sources/SophamtningKit/API/APIModels.swift`
@@ -60,7 +60,7 @@
 - [ ] **Steg 4:** Samma kommando → PASS.
 - [ ] **Steg 5:** Commit `feat: Nedlagda områden avkodas från API:t`.
 
-### Uppgift 2: Korten för ändrade områden
+### Task 2: Korten för ändrade områden
 
 **Filer:**
 - Skapa: `iOS/Packages/SophamtningKit/Sources/SophamtningKit/Messages/AreaChanges.swift`
@@ -110,7 +110,7 @@
 - [ ] **Steg 4:** Samma kommando → PASS.
 - [ ] **Steg 5:** Commit `feat: Kort för ändrade områden`.
 
-### Uppgift 3: Byte och bekräftelse av område
+### Task 3: Byte och bekräftelse av område
 
 **Filer:**
 - Ändra: `iOS/Packages/SophamtningKit/Sources/SophamtningKit/App/AppModel.swift` (nära `replace`), `AppModel+SourceMessages.swift`
@@ -139,7 +139,7 @@
 - [ ] **Steg 4:** Samma kommando → PASS, och sedan hela `swift test`.
 - [ ] **Steg 5:** Commit `feat: Byte av område behåller namn, notiser och delning`.
 
-### Uppgift 4: Knappen på hemskärmen och flödet
+### Task 4: Knappen på hemskärmen och flödet
 
 **Filer:**
 - Ändra: `iOS/Sophamtning/Views/HomeView.swift`, `iOS/Sophamtning/Views/FlowComponents.swift`
@@ -162,21 +162,21 @@ Därefter: hela UI-sviten en gång, en PR med titeln ovan, och ett testbygge til
 
 Samma beteende och samma tester, i Kotlin:
 
-### Uppgift 5: Avkodning och kort i `Android/core`
+### Task 5: Avkodning och kort i `Android/core`
 
 **Filer:** `Android/core/src/main/kotlin/se/hardyson/sophamtning/core/api/ApiModels.kt`, `ApiDecoding.kt`, ny `core/messages/AreaChanges.kt`, `core/app/AppModelSourceMessages.kt`, tester under `Android/core/src/test/`.
 
 - [ ] Samma typer som uppgift 1–2 (`AreaSuccessor`, `AreaDetails.retiredOn/replacedBy`, `AreaChangeCard`, `AreaChanges.cards/messageId/successorHits`, `visibleAreaChanges`), med samma testfall och namn i camelCase. Fixturerna läses från `iOS/` och kopieras inte.
 - [ ] `cd Android && ./gradlew :core:test` → PASS. Commit `build: Kort för ändrade områden i Android-kärnan`.
 
-### Uppgift 6: Byte och bekräftelse i `Android/core`
+### Task 6: Byte och bekräftelse i `Android/core`
 
 **Filer:** `core/app/AppModel.kt` (nära `replace`), hushållsdelen, tester.
 
 - [ ] `confirmArea` och `replaceArea` med samma regler och testfall som uppgift 3.
 - [ ] `./gradlew :core:test` → PASS. Commit `build: Byte av område i Android-kärnan`.
 
-### Uppgift 7: Knappen i Compose
+### Task 7: Knappen i Compose
 
 **Filer:** `app/src/main/kotlin/se/hardyson/sophamtning/ui/home/HomeCards.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, `ui/area/AreaScreens.kt`.
 
