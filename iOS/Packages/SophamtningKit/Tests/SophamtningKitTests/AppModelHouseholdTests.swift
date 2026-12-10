@@ -1046,6 +1046,23 @@ private func storgatanHit() -> SearchHit {
     #expect(model.lastStorageError == "Kunde inte byta området i hushållet. Försök igen.")
 }
 
+@Test @MainActor func slutaDelaGamlaMisslyckasRedanDeladNyForblirDelad() async throws {
+    let temp = TempDir()
+    let shared = [
+        HouseholdAddress(address: address(home, name: "Hemma"), addedBy: "jag"),
+        HouseholdAddress(address: address(storgatan, name: "Stugan"), addedBy: "jag"),
+    ]
+    let sync = CountingHousehold(InMemoryHouseholdSync(state: householdState(addresses: shared)), unshareFails: true, unshareFailsOnlyFor: home)
+    let model = try await makeModel(sync, scheduler: FakeScheduler(), clock: TestClock(noon), directory: temp.url)
+    await settle(model) { model.startHousehold() }
+
+    await settle(model) { _ = await model.replaceArea(areaCard(for: home), with: storgatan, newWasSaved: true) }
+
+    #expect(Set(model.addresses.map(\.key)) == [home, storgatan])
+    #expect(model.isShared(storgatan))
+    #expect(Set(await currentState(sync).addresses.map(\.address.key)) == [home, storgatan])
+}
+
 @Test @MainActor func delatOmradeKommerInteTillbaka() async throws {
     let temp = TempDir()
     let shared = [HouseholdAddress(address: address(home, name: "Hemma"), addedBy: "jag")]

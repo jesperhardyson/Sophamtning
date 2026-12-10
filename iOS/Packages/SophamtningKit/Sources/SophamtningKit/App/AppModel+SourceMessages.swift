@@ -62,10 +62,12 @@ extension AppModel {
             if !newWasSaved, let name = addresses.first(where: { $0.key == old })?.displayName {
                 rename(new, to: name)
             }
+            // En adress som redan var delad före bytet ska vara delad även om bytet misslyckas.
+            let newWasShared = isShared(new)
             var failed = !(await setShared(true, for: new))
             if !failed, !(await setShared(false, for: old)) {
-                // Den nya delas redan: den slutar delas igen, så att den inte läggs tillbaka bredvid den gamla.
-                _ = await setShared(false, for: new)
+                // Den nya delas nu: den slutar delas igen, så att den inte läggs tillbaka bredvid den gamla.
+                if !newWasShared { _ = await setShared(false, for: new) }
                 failed = true
             }
             if failed {
