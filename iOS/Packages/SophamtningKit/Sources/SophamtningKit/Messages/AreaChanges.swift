@@ -51,7 +51,7 @@ public enum AreaChanges {
             let several = addresses.filter { $0.key.source == address.key.source }.count > 1
 
             if let area = response.area, let retiredOn = area.retiredOn, let successors = area.replacedBy, !successors.isEmpty {
-                let name = area.label ?? address.displayName
+                let name = area.label ?? address.street
                 return AreaChangeCard(
                     address: address.key,
                     kind: .retired(on: retiredOn, successors: successors),
@@ -75,7 +75,7 @@ public enum AreaChanges {
 
     /// "omrade-2027-trakt-8" för trakt-8 → "omrade-2027-trakt-3" för trakt-3. `nil` när id:t inte slutar på det gamla områdets id.
     public static func messageId(_ id: String, movedFrom old: String, to new: String) -> String? {
-        guard id.hasPrefix(prefix), id.hasSuffix(old), id.count > old.count else { return nil }
+        guard id.hasPrefix(prefix), id.hasSuffix("-" + old) else { return nil }
         return String(id.dropLast(old.count)) + new
     }
 

@@ -110,6 +110,7 @@ private func retiredArea(label: String? = "Område 4") -> AreaDetails {
 @Test func messageIdForNyttOmrade() {
     #expect(AreaChanges.messageId("omrade-2027-trakt-8", movedFrom: "trakt-8", to: "trakt-3") == "omrade-2027-trakt-3")
     #expect(AreaChanges.messageId("nya-trakter-2027", movedFrom: "trakt-8", to: "trakt-3") == nil)
+    #expect(AreaChanges.messageId("omrade-2027-xtrakt-8", movedFrom: "trakt-8", to: "trakt-3") == nil)
     #expect(AreaChanges.messageId("omrade-2027-trakt-1", movedFrom: "trakt-8", to: "trakt-3") == nil)
 }
 
@@ -125,4 +126,24 @@ private func retiredArea(label: String? = "Område 4") -> AreaDetails {
     #expect(hits[0].selection == "area")
     #expect(hits[0].detail == "Torsdag, jämn vecka · Område 7")
     #expect(hits[1].detail == "Fredag")
+}
+
+@Test func nedlagtUtanLabelAnvanderGatan() throws {
+    var a = saved("trakt-4", name: "Hemma")
+    a.street = "Baggbo, Sonnbo m.fl."
+    let cards = AreaChanges.cards(addresses: [a], responses: [a.key: try response(area: retiredArea(label: nil))], memory: SourceMessageMemory(), today: today)
+    #expect(cards[0].text.hasPrefix("Baggbo, Sonnbo m.fl. läggs ner"))
+}
+
+@Test func nedlagtUtanMeddelandeHarRubrik() throws {
+    let a = saved("trakt-4", name: "Hemma")
+    let cards = AreaChanges.cards(addresses: [a], responses: [a.key: try response(area: retiredArea())], memory: SourceMessageMemory(), today: today)
+    #expect(cards[0].title == "Området läggs ner")
+}
+
+@Test func nedlagtMedTvaAdresserHosSammaKalla() throws {
+    let hemma = saved("trakt-1", name: "Hemma")
+    let stugan = saved("trakt-4", name: "Stugan")
+    let cards = AreaChanges.cards(addresses: [hemma, stugan], responses: [stugan.key: try response(area: retiredArea())], memory: SourceMessageMemory(), today: today)
+    #expect(cards[0].buttonTitle == "Välj nytt område för Stugan")
 }
