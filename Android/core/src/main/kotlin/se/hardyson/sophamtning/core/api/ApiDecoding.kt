@@ -48,6 +48,8 @@ object ApiDecoding {
             schedule = lenient { optional("schedule")?.let(::schedulePeriod) },
             // Saknas, `null` eller trasigt: inga meddelanden. Ett trasigt meddelande fäller inte de andra.
             messages = lenientList("messages", ::sourceMessage),
+            // Saknas, `null` eller trasigt: inget område. Schemat visas ändå.
+            area = lenient { optional("area")?.let(::areaDetails) },
         )
     }
 
@@ -90,6 +92,19 @@ object ApiDecoding {
             places = lenient { optional("places")?.let { list(it, ::string) } } ?: emptyList(),
             otherDays = lenient { optional("otherDays")?.let { list(it, ::string) } } ?: emptyList(),
             searchTerms = lenient { optional("searchTerms")?.let { list(it, ::string) } } ?: emptyList(),
+            // Ett trasigt datum ger ett område som inte är nedlagt. Det får inte fälla resten.
+            retiredOn = lenient { optional("retiredOn")?.let(::day) },
+            // En trasig efterföljare tas bort, och blir ingen kvar finns ingen lista.
+            replacedBy = (lenient { optional("replacedBy") } as? JsonArray)
+                ?.mapNotNull { lenient { areaSuccessor(it) } }?.takeIf { it.isNotEmpty() },
+        )
+    }
+
+    private fun areaSuccessor(e: JsonElement) = with(obj(e)) {
+        AreaSuccessor(
+            id = string("id"), name = string("name"),
+            label = lenient { optString("label") }, day = lenient { optString("day") },
+            url = url("url"),
         )
     }
 

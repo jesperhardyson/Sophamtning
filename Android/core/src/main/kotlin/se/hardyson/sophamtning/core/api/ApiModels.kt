@@ -37,7 +37,15 @@ data class AreaDetails(
     val places: List<String>,
     val otherDays: List<String> = emptyList(),
     val searchTerms: List<String> = emptyList(),
+    /** Sista dagen området tömmer, när källan har lagt ner det. `null` för områden som finns kvar och när fältet är trasigt. */
+    val retiredOn: DayDate? = null,
+    /** Områdena som tar över, eller `null` när källan inte anger några. En trasig efterföljare tas bort. */
+    val replacedBy: List<AreaSuccessor>? = null,
 )
+
+/** Ett område som tar över när ett område läggs ner. `url` är områdets schema i API:t och får inte kodas om. */
+@Serializable
+data class AreaSuccessor(val id: String, val name: String, val label: String?, val day: String?, val url: String)
 
 /** En källa som svarade i `/omraden`, med varför man väljer område och vart man vänder sig. */
 @Serializable
@@ -121,6 +129,8 @@ data class AddressResponse(
     val updatedAt: DayDate,
     val schedule: SchedulePeriod? = null,
     val messages: List<SourceMessage> = emptyList(),
+    /** Områdets detaljer från svarets översta nivå, med `retiredOn` och `replacedBy`. `null` för adresser, i äldre svar och när fältet är trasigt. */
+    val area: AreaDetails? = null,
 )
 
 /** Ett tillfälligt besked från källan. `id` är unikt inom källan och återanvänds aldrig. */
