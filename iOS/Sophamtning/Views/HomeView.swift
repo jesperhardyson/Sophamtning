@@ -236,13 +236,15 @@ struct HomeView: View {
     /// område som redan var sparat ersätter adressen men behåller sitt namn.
     private func finishAreaChange(_ card: AreaChangeCard) {
         // Bara det valda området avgör. En adress som hushållet la till medan arket var öppet ska inte väljas.
-        guard let chosen = chosenKey else { return }
-        let wasSaved = knownKeys.contains(chosen)
+        let chosen = chosenKey
+        let wasSaved = chosen.map { knownKeys.contains($0) } ?? false
         Task {
-            if chosen == card.address {
-                if case .moved = card.kind { model.confirmArea(card) }
-            } else {
-                await model.replaceArea(card, with: chosen, newWasSaved: wasSaved)
+            if let chosen {
+                if chosen == card.address {
+                    if case .moved = card.kind { model.confirmArea(card) }
+                } else {
+                    await model.replaceArea(card, with: chosen, newWasSaved: wasSaved)
+                }
             }
             await model.refreshAll(manual: false)
         }

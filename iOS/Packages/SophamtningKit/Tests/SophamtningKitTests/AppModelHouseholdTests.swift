@@ -71,7 +71,10 @@ private final class CountingHousehold: HouseholdSync, @unchecked Sendable {
     let shareFails: Bool
     /// Att sluta dela en adress kastar.
     let unshareFails: Bool
-    init(_ inner: InMemoryHouseholdSync, removalFails: Bool = false, shareFails: Bool = false, unshareFails: Bool = false) {
+    /// Om satt kastar bara den här adressens `unshare`.
+    let unshareFailsOnlyFor: AddressKey?
+    init(_ inner: InMemoryHouseholdSync, removalFails: Bool = false, shareFails: Bool = false, unshareFails: Bool = false, unshareFailsOnlyFor: AddressKey? = nil) {
+        self.unshareFailsOnlyFor = unshareFailsOnlyFor
         self.inner = inner
         self.removalFails = removalFails
         self.shareFails = shareFails
@@ -86,7 +89,7 @@ private final class CountingHousehold: HouseholdSync, @unchecked Sendable {
         try await inner.share(address)
     }
     func unshare(_ key: AddressKey) async throws {
-        if unshareFails { throw URLError(.notConnectedToInternet) }
+        if unshareFails, unshareFailsOnlyFor == nil || unshareFailsOnlyFor == key { throw URLError(.notConnectedToInternet) }
         try await inner.unshare(key)
     }
     func mark(_ placedOut: PlacedOut) async throws {
@@ -997,6 +1000,7 @@ private func storgatanHit() -> SearchHit {
     #expect(model.addresses.map(\.key) == [storgatan])
     #expect(await currentState(sync).addresses.map(\.address.key) == [storgatan])
     #expect(model.isShared(storgatan) && !model.isShared(home))
+    #expect(await currentState(sync).addresses.first?.address.displayName == "Hemma")
 }
 
 @Test @MainActor func delningMisslyckas() async throws {
@@ -1029,7 +1033,7 @@ private func storgatanHit() -> SearchHit {
 @Test @MainActor func slutaDelaGamlaMisslyckas() async throws {
     let temp = TempDir()
     let shared = [HouseholdAddress(address: address(home, name: "Hemma"), addedBy: "jag")]
-    let sync = CountingHousehold(InMemoryHouseholdSync(state: householdState(addresses: shared)), unshareFails: true)
+    let sync = CountingHousehold(InMemoryHouseholdSync(state: householdState(addresses: shared)), unshareFails: true, unshareFailsOnlyFor: home)
     let model = try await makeModel(sync, scheduler: FakeScheduler(), clock: TestClock(noon), directory: temp.url)
     await settle(model) { model.startHousehold() }
 
@@ -1038,6 +1042,7 @@ private func storgatanHit() -> SearchHit {
 
     #expect(model.addresses.map(\.key) == [home])
     #expect(model.isShared(home))
+    #expect(await currentState(sync).addresses.map(\.address.key) == [home])
     #expect(model.lastStorageError == "Kunde inte byta området i hushållet. Försök igen.")
 }
 

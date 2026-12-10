@@ -52,12 +52,13 @@ public enum AreaChanges {
 
             if let area = response.area, let retiredOn = area.retiredOn, let successors = area.replacedBy, !successors.isEmpty {
                 let name = area.label ?? address.street
+                let year = retiredOn.year == today.year ? "" : " \(retiredOn.year)"
                 return AreaChangeCard(
                     address: address.key,
                     kind: .retired(on: retiredOn, successors: successors),
                     message: message,
                     title: message?.title ?? "Området läggs ner",
-                    text: message?.text ?? "\(name) läggs ner \(SwedishFormat.dayNumber(retiredOn)) \(SwedishFormat.monthName(retiredOn)). Välj ditt nya område.",
+                    text: message?.text ?? "\(name) läggs ner \(SwedishFormat.dayNumber(retiredOn)) \(SwedishFormat.monthName(retiredOn))\(year). Välj ditt nya område.",
                     buttonTitle: several ? "Välj nytt område för \(address.displayName)" : "Välj nytt område"
                 )
             }

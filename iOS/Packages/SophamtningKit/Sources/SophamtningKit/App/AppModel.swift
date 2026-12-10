@@ -595,7 +595,8 @@ public final class AppModel {
         if !keepingNewName { merged.displayName = oldAddress.displayName }
         // En huvudadress ska alltid finnas kvar, även när den gamla adressen inte var det.
         merged.isPrimary = oldAddress.isPrimary || (keepingNewName && newAddress.isPrimary)
-        merged.notificationsOn = oldAddress.notificationsOn
+        // En adress som redan fanns sparad behåller också sin påminnelse om den var på.
+        merged.notificationsOn = oldAddress.notificationsOn || (keepingNewName && newAddress.notificationsOn)
         let updated = addresses.compactMap { address -> SavedAddress? in
             if address.key == old { return nil }
             return address.key == new ? merged : address

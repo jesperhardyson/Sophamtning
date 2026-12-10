@@ -58,7 +58,17 @@ extension AppModel {
     public func replaceArea(_ card: AreaChangeCard, with new: AddressKey, newWasSaved: Bool) async -> Bool {
         let old = card.address
         if isShared(old) {
-            guard await setShared(true, for: new), await setShared(false, for: old) else {
+            // Hushållet ska få den sammanslagna adressen, så den nya får den gamlas namn innan den delas.
+            if !newWasSaved, let name = addresses.first(where: { $0.key == old })?.displayName {
+                rename(new, to: name)
+            }
+            var failed = !(await setShared(true, for: new))
+            if !failed, !(await setShared(false, for: old)) {
+                // Den nya delas redan: den slutar delas igen, så att den inte läggs tillbaka bredvid den gamla.
+                _ = await setShared(false, for: new)
+                failed = true
+            }
+            if failed {
                 if !newWasSaved { remove(new) }
                 lastStorageError = "Kunde inte byta området i hushållet. Försök igen."
                 return false

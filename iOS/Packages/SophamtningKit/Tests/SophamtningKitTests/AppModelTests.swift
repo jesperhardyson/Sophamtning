@@ -262,6 +262,16 @@ private func areaModel(_ temp: TempDir, scheduler: any NotificationScheduling = 
     #expect(only.notificationsOn)
 }
 
+@Test @MainActor func efterfoljarenBehallerPaslagenPaminnelse() async throws {
+    let (model, card) = try await areaModel(TempDir())
+    model.add(areaHit("trakt-4-norr"))
+    model.rename(key("trakt-4-norr"), to: "Stugan")
+    _ = await model.setNotifications(false, for: card.address)
+    _ = await model.setNotifications(true, for: key("trakt-4-norr"))
+    #expect(await model.replaceArea(card, with: key("trakt-4-norr"), newWasSaved: true))
+    #expect(model.addresses.first?.notificationsOn == true)
+}
+
 @Test @MainActor func efterfoljarenSomArHuvudadressForblirDet() async throws {
     let temp = TempDir()
     let model = AppModel(api: AreaAPI(base: try response()), store: LocalStore(directory: temp.url), now: { fixedNow }, scheduler: DeliveryRecorder())

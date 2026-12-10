@@ -83,7 +83,14 @@ private func retiredArea(label: String? = "Område 4") -> AreaDetails {
     let cards = AreaChanges.cards(addresses: [a], responses: [a.key: try response(area: retiredArea())], memory: SourceMessageMemory(), today: today)
     #expect(cards.count == 1)
     #expect(cards[0].message == nil)
-    #expect(cards[0].text == "Område 4 läggs ner 1 januari. Välj ditt nya område.")
+    #expect(cards[0].text == "Område 4 läggs ner 1 januari 2028. Välj ditt nya område.")
+}
+
+@Test func nedlagtUtanMeddelandeSammaAr() throws {
+    let a = saved("trakt-4", name: "Hemma")
+    let area = AreaDetails(day: "Måndag", label: "Område 4", places: [], retiredOn: DayDate("2026-12-31")!, replacedBy: successors)
+    let cards = AreaChanges.cards(addresses: [a], responses: [a.key: try response(area: area)], memory: SourceMessageMemory(), today: today)
+    #expect(cards[0].text == "Område 4 läggs ner 31 december. Välj ditt nya område.")
 }
 
 @Test func nedlagtStangtIMinnet() throws {
