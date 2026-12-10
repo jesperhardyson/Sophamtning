@@ -23,6 +23,9 @@ import se.hardyson.sophamtning.core.dates.StockholmClock
 import se.hardyson.sophamtning.core.home.AddressDetail
 import se.hardyson.sophamtning.core.home.HomeContent
 import se.hardyson.sophamtning.core.messages.ActiveSourceMessage
+import se.hardyson.sophamtning.core.messages.AreaChangeCard
+import se.hardyson.sophamtning.core.messages.AreaChanges
+import se.hardyson.sophamtning.core.messages.SourceMessageKey
 import se.hardyson.sophamtning.core.messages.SourceMessageMemory
 import se.hardyson.sophamtning.core.messages.SourceMessages
 import se.hardyson.sophamtning.core.placedout.PlacedOutAction
@@ -537,12 +540,21 @@ class AppModel(
      * Ersätter en adress som källan inte längre känner igen med en nyss sparad. Namn, huvudadress och notisval följer med,
      * och den gamla tas bort först när den nya är sparad. Allt sparas i ett steg.
      */
-    fun replace(old: AddressKey, new: AddressKey): Boolean {
+    fun replace(old: AddressKey, new: AddressKey): Boolean = replaceAddress(old, new, keepingNewName = false)
+
+    /** Bytet bakom [replace] och [replaceArea]. [keepingNewName] låter en adress som redan fanns sparad behålla sitt namn. */
+    private fun replaceAddress(old: AddressKey, new: AddressKey, keepingNewName: Boolean): Boolean {
         val addresses = current.addresses
         if (old == new) return false
         val oldAddress = addresses.firstOrNull { it.key == old } ?: return false
         val newAddress = addresses.firstOrNull { it.key == new } ?: return false
-        val merged = newAddress.copy(displayName = oldAddress.displayName, isPrimary = oldAddress.isPrimary, notificationsOn = oldAddress.notificationsOn)
+        val merged = newAddress.copy(
+            displayName = if (keepingNewName) newAddress.displayName else oldAddress.displayName,
+            // En huvudadress ska alltid finnas kvar, även när den gamla adressen inte var det.
+            isPrimary = oldAddress.isPrimary || (keepingNewName && newAddress.isPrimary),
+            // En adress som redan fanns sparad behåller också sin påminnelse om den var på.
+            notificationsOn = oldAddress.notificationsOn || (keepingNewName && newAddress.notificationsOn),
+        )
         val updated = addresses.mapNotNull { address ->
             when (address.key) {
                 old -> null
@@ -555,6 +567,40 @@ class AppModel(
         removeStoredSchedule(old)
         applyReminders()
         return true
+    }
+
+    /**
+     * Bara för kort om flyttade områden: ett nedlagt område går inte att stänga bort utan att välja nytt. Samma område valt
+     * igen: kortet stängs och meddelandet räknas som sett, så att ingen notis kommer för det.
+     */
+    fun confirmArea(card: AreaChangeCard) {
+        val message = card.message ?: return
+        markAreaMessageHandled(SourceMessageKey(card.address.source, message.id))
+    }
+
+    /**
+     * Ett nytt område har sparats av adressflödet, och den gamla adressen byts mot det. [newWasSaved] säger om nyckeln fanns
+     * sparad innan flödet öppnades: då behåller den sitt namn men tar den gamlas huvudadress och notisval. Meddelandet om det
+     * nya området stängs och räknas som sett. Svaret är om bytet lyckades. Hushåll finns inte på Android än, så det första
+     * steget i iOS (att dela den nya adressen och sluta dela den gamla) saknas här.
+     */
+    suspend fun replaceArea(card: AreaChangeCard, new: AddressKey, newWasSaved: Boolean): Boolean {
+        val old = card.address
+        if (!replaceAddress(old, new, keepingNewName = newWasSaved)) return false
+        val message = card.message
+        val id = message?.let { AreaChanges.messageId(it.id, movedFrom = old.id, to = new.id) }
+        if (id != null) markAreaMessageHandled(SourceMessageKey(new.source, id))
+        return true
+    }
+
+    private fun markAreaMessageHandled(key: SourceMessageKey) {
+        val memory = current.sourceMessageMemory.markSeen(listOf(key)).dismiss(key)
+        _state.update { it.copy(sourceMessageMemory = memory) }
+        if (!sourceMessageMemoryKnown) return
+        try {
+            store.setSourceMessageMemory(memory)
+        } catch (_: Exception) {
+        }
     }
 
     // MARK: Utställt
