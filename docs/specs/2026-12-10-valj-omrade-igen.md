@@ -1,6 +1,6 @@
 # Spec: Välj område igen när källan ändrar områdena
 
-Status: utkast 2026-12-10.
+Status: godkänd 2026-12-10.
 
 ## Bakgrund
 
