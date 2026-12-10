@@ -37,13 +37,18 @@ class AppNavigator(private val backStack: NavBackStack<NavKey>, private val mode
      * En adress eller ett område har sparats: flödet stängs och hemskärmen syns. Var flödet "Sök igen" ersätts den gamla
      * adressen nu, när den nya finns.
      */
-    fun saved(new: AddressKey) {
+    fun saved(new: AddressKey, wasSaved: Boolean = false) {
+        // I "Välj område igen" avgör bara det valda området vad som händer med adressen.
+        val changing = backStack.firstNotNullOfOrNull { (it as? ReselectArea)?.address ?: (it as? AreaPicker)?.changing }
         val replacing = backStack.filterIsInstance<AddAddress>().firstNotNullOfOrNull { it.replacing }
-        if (replacing != null && replacing != new) model.replace(replacing, new)
+        val card = changing?.let { model.areaChangeCard(it) }
+        if (changing == null && replacing != null && replacing != new) model.replace(replacing, new)
         closeAddFlow()
         if (backStack.isEmpty()) backStack.add(Home)
-        // Schemat för den nya adressen hämtas direkt.
-        scope.launch { model.refreshAll(manual = false) }
+        // Schemat för den nya adressen hämtas direkt, och för ett byte av område först när adressen har bytts.
+        scope.launch {
+            if (changing != null) model.finishAreaChange(card, new, wasSaved) else model.refreshAll(manual = false)
+        }
     }
 
     /** Följer en länk från widgeten, rutan eller en genväg. Det som var öppet stängs, och bakåt leder till hemskärmen. */
@@ -99,6 +104,7 @@ fun AppNavigation(
             entry<Home> { AppScreens.Home(navigator) }
             entry<AddAddress> { AppScreens.Search(it, navigator) }
             entry<KommunCheck> { AppScreens.Kommun(navigator) }
+            entry<ReselectArea> { AppScreens.ReselectArea(it, navigator) }
             entry<AreaPicker> { AppScreens.AreaPicker(it, navigator) }
             entry<AreaFinder> { AppScreens.AreaFinder(it, navigator) }
             entry<AreaConfirm> { AppScreens.AreaConfirm(it, navigator) }

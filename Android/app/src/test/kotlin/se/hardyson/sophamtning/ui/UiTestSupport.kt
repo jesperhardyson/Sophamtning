@@ -58,7 +58,15 @@ class FakeSoporApi : SoporApi {
         return SearchResponse(addresses = emptyList(), failed = emptyList())
     }
 
+    /** Ett fel som varje hämtning av områden ger. */
+    @Volatile var areasError: ApiError? = null
+
+    /** Svarar utan några områden alls. */
+    @Volatile var areasEmpty = false
+
     override suspend fun areas(place: String): SearchResponse {
+        areasError?.let { throw it }
+        if (areasEmpty) return SearchResponse(addresses = emptyList(), failed = emptyList())
         if (place.lowercase() == "avesta") return ApiDecoding.searchResponse(uiTestData("uitest-omraden"))
         return SearchResponse(addresses = emptyList(), failed = emptyList())
     }

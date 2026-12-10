@@ -26,6 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import se.hardyson.sophamtning.LocalAppDependencies
+import se.hardyson.sophamtning.core.messages.AreaChangeCard
+import se.hardyson.sophamtning.ui.components.MessageCard
+import se.hardyson.sophamtning.ui.components.MessageLink
+import se.hardyson.sophamtning.ui.components.MessageStyle
 import se.hardyson.sophamtning.core.bin.CalendarFlipTimeline
 import se.hardyson.sophamtning.core.bin.EntranceTimeline
 import se.hardyson.sophamtning.core.dates.StockholmClock
@@ -263,4 +267,22 @@ private fun RowLabel(text: String, icon: ImageVector, color: Color) {
         Icon(icon, contentDescription = null, tint = ThemeToken.BrandText.color, modifier = Modifier.size(16.dp))
         Text(text, style = uiText(15, Weight.BOLD), color = color)
     }
+}
+
+/**
+ * Ett område som källan ändrar. Knappen står där länken brukar stå och läses som en knapp. Ett nedlagt område har inget
+ * kryss, eftersom det inte går att stänga bort utan att välja nytt.
+ */
+@Composable
+fun AreaChangeCardView(card: AreaChangeCard, onChange: () -> Unit, onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
+    MessageCard(
+        title = card.title,
+        text = card.text,
+        style = MessageStyle.Neutral,
+        icon = AppSymbols.Map,
+        modifier = modifier,
+        link = MessageLink(card.buttonTitle, onChange),
+        closeLabel = stringResource(R.string.message_close),
+        onClose = onClose,
+    )
 }

@@ -12,10 +12,16 @@ import kotlinx.coroutines.launch
 import se.hardyson.sophamtning.AppDependencies
 import se.hardyson.sophamtning.core.app.AppState
 import se.hardyson.sophamtning.core.reminders.PermissionResult
+import se.hardyson.sophamtning.core.app.visibleAreaChanges
 import se.hardyson.sophamtning.core.app.visibleSourceMessages
 import se.hardyson.sophamtning.core.dates.StockholmClock
 import se.hardyson.sophamtning.core.home.HomeContent
 import se.hardyson.sophamtning.core.messages.ActiveSourceMessage
+import se.hardyson.sophamtning.core.messages.AreaChangeCard
+import se.hardyson.sophamtning.core.messages.AreaChanges
+import se.hardyson.sophamtning.navigation.AreaPicker
+import se.hardyson.sophamtning.navigation.ReselectArea
+import androidx.navigation3.runtime.NavKey
 import se.hardyson.sophamtning.core.storage.AddressKey
 
 /**
@@ -27,6 +33,7 @@ class HomeViewModel(private val dependencies: AppDependencies) : ViewModel() {
         val state: AppState,
         val content: HomeContent,
         val messages: List<ActiveSourceMessage>,
+        val areaChanges: List<AreaChangeCard>,
         val showsReminderOffer: Boolean,
         val now: Instant,
     )
@@ -40,6 +47,7 @@ class HomeViewModel(private val dependencies: AppDependencies) : ViewModel() {
         state = state,
         content = state.homeContent(now),
         messages = state.visibleSourceMessages(StockholmClock.today(now)),
+        areaChanges = state.visibleAreaChanges(StockholmClock.today(now)),
         showsReminderOffer = state.showsReminderOffer(now),
         now = now,
     )
@@ -92,6 +100,24 @@ class HomeViewModel(private val dependencies: AppDependencies) : ViewModel() {
     }
 
     fun dismissMessage(item: ActiveSourceMessage) = model.dismissSourceMessage(item)
+
+    /** Krysset på ett flyttat område stänger bara meddelandet. Det bekräftar inte området. */
+    fun dismissAreaMessage(card: AreaChangeCard) {
+        val message = card.message ?: return
+        model.dismissSourceMessage(ActiveSourceMessage(card.address.source, message))
+    }
+
+    /**
+     * Första skärmen i "Välj område igen": områdena för kommunen för ett flyttat område, eller bara efterföljarna för ett
+     * nedlagt område, utan sökning och utan "Hitta område".
+     */
+    fun areaChangeScreen(card: AreaChangeCard): NavKey {
+        val retired = card.kind as? AreaChangeCard.Kind.Retired
+        val address = model.state.value.address(card.address)
+        if (retired == null || address == null) return ReselectArea(card.address)
+        val hits = AreaChanges.successorHits(address, retired.successors)
+        return AreaPicker(title = "", place = null, held = dependencies.heldAreas.put(hits), changing = card.address, retired = true)
+    }
 
     /** "Påminn mig" i förslaget. Frågan om tillstånd ställs av modellen, bara när valet slås på. */
     fun acceptReminderOffer(key: AddressKey) {
