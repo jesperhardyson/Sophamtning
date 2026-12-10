@@ -12,6 +12,8 @@ struct AreaPickerView: View {
     /// Källorna som svarade i `/omraden`, med förklaringen och hjälpraden.
     let sources: [AreaSource]
     let onSaved: () -> Void
+    /// Får nyckeln till området som valdes, strax före `onSaved`.
+    var onChosen: (AddressKey) -> Void = { _ in }
 
     @State private var chosen: HitSelection?
     @State private var saveFailed = false
@@ -93,13 +95,13 @@ struct AreaPickerView: View {
         .autocorrectionDisabled()
         .sheet(isPresented: $finderOpen) {
             if let place {
-                AreaFinderSheet(model: model, place: place, onSaved: onSaved, onOther: { finderOpen = false })
+                AreaFinderSheet(model: model, place: place, onSaved: onSaved, onChosen: onChosen, onOther: { finderOpen = false })
             }
         }
         .sheet(item: $chosen) { selection in
             let hit = selection.hit
             AreaConfirmSheet(saveFailed: saveFailed, hit: hit, onSave: {
-                let saved = save(hit, in: model, onSaved: onSaved)
+                let saved = save(hit, in: model, onSaved: { onChosen(AddressKey(source: hit.source, id: hit.id)); onSaved() })
                 saveFailed = !saved
             }, onOther: { chosen = nil })
         }

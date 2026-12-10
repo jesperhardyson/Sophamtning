@@ -273,26 +273,6 @@ struct KommunCheckView: View {
     }
 
     private var unavailableCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "icloud.slash")
-                    .font(.system(.title3))
-                    .foregroundStyle(Color.Theme.warn)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Kunde inte kontrollera just nu")
-                        .font(.ui(20, weight: .heavy, relativeTo: .headline))
-                        .foregroundStyle(Color.Theme.warn)
-                    Text("Försök igen om en stund. Det betyder inte att kommunen saknas.")
-                        .font(.ui(16, weight: .semibold, relativeTo: .callout))
-                        .foregroundStyle(Color.Theme.text)
-                }
-            }
-            Button { attempt += 1 } label: { PrimaryButtonLabel(title: "Försök igen") }
-                .buttonStyle(.pressable)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.Theme.warnBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        TechnicalErrorCard { attempt += 1 }
     }
 }

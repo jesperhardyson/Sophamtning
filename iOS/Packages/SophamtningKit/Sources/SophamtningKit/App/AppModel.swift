@@ -582,14 +582,21 @@ public final class AppModel {
     /// och den gamla tas bort först när den nya är sparad. Allt sparas i ett steg, så inga dubbla notiser blir kvar.
     @discardableResult
     public func replace(_ old: AddressKey, with new: AddressKey) -> Bool {
+        replaceAddress(old, with: new, keepingNewName: false)
+    }
+
+    /// Bytet bakom `replace` och `replaceArea`. `keepingNewName` låter en adress som redan fanns sparad behålla sitt namn.
+    func replaceAddress(_ old: AddressKey, with new: AddressKey, keepingNewName: Bool) -> Bool {
         guard old != new,
               let oldAddress = addresses.first(where: { $0.key == old }),
               let newAddress = addresses.first(where: { $0.key == new })
         else { return false }
         var merged = newAddress
-        merged.displayName = oldAddress.displayName
-        merged.isPrimary = oldAddress.isPrimary
-        merged.notificationsOn = oldAddress.notificationsOn
+        if !keepingNewName { merged.displayName = oldAddress.displayName }
+        // En huvudadress ska alltid finnas kvar, även när den gamla adressen inte var det.
+        merged.isPrimary = oldAddress.isPrimary || (keepingNewName && newAddress.isPrimary)
+        // En adress som redan fanns sparad behåller också sin påminnelse om den var på.
+        merged.notificationsOn = oldAddress.notificationsOn || (keepingNewName && newAddress.notificationsOn)
         let updated = addresses.compactMap { address -> SavedAddress? in
             if address.key == old { return nil }
             return address.key == new ? merged : address

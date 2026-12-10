@@ -246,3 +246,22 @@ private func setup(_ temp: TempDir, status: NotificationAuthorization = .authori
     await run.waitUntilFinished()
     #expect(s.scheduler.delivered.map(\.id) == ["kalla.avesta.nya-rutter-2026"])
 }
+
+private let omradesmeddelande = SourceMessage(id: "omrade-2027-trakt-1", title: "Områdena ändras", text: "Bor du på någon av orterna, välj område igen.", url: nil,
+                                              validFrom: DayDate("2026-11-17")!, validTo: DayDate("2027-03-31")!)
+
+@Test @MainActor func omradesmeddelandeVisasSomOmradeskort() async throws {
+    let temp = TempDir()
+    let s = try setup(temp, messages: [rutter, omradesmeddelande])
+    await s.model.refreshAll(manual: false)
+    #expect(s.model.visibleSourceMessages.map(\.message.id) == ["nya-rutter-2026"])
+    #expect(s.model.visibleAreaChanges.map(\.message?.id) == ["omrade-2027-trakt-1"])
+    #expect(s.model.visibleAreaChanges.first?.address == s.model.addresses.first?.key)
+    // Notisen kommer som förut, en gång i bakgrunden.
+    let b = try setup(TempDir(), messages: [])
+    await b.model.refreshAll(manual: false)
+    b.api.setMessages([omradesmeddelande])
+    b.clock.set(later)
+    await b.model.refreshAll(manual: false, context: .background)
+    #expect(b.scheduler.delivered.map(\.body) == ["Områdena ändras"])
+}

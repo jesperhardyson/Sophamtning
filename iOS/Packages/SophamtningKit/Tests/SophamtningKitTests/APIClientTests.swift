@@ -213,11 +213,72 @@ let testURL = URL(string: "https://sopor.hardyson.se/api/v1/adress/uppsala/storg
         #expect(r.bins[1] == Bin(fraction: "karl", sizeLiters: nil, pickupsPerYear: nil, frequencyText: nil))
     }
 
-    @Test(arguments: ["adress", "adress-avvikelse", "adress-kage"])
+    @Test(arguments: ["adress", "adress-avvikelse", "adress-kage", "adress-nedlagt"])
     func adressHallerRundgang(fixture: String) throws {
         let decoder = JSONDecoder()
         let first = try decoder.decode(AddressResponse.self, from: fixtureData(fixture))
         let again = try decoder.decode(AddressResponse.self, from: JSONEncoder().encode(first))
         #expect(again == first)
+    }
+
+    private func decodeNedlagt(_ edit: (inout [String: Any]) -> Void) throws -> AddressResponse {
+        var json = try #require(try JSONSerialization.jsonObject(with: fixtureData("adress-nedlagt")) as? [String: Any])
+        edit(&json)
+        return try JSONDecoder().decode(AddressResponse.self, from: JSONSerialization.data(withJSONObject: json))
+    }
+
+    @Test func adressMedNedlagtOmrade() throws {
+        let r = try JSONDecoder().decode(AddressResponse.self, from: fixtureData("adress-nedlagt"))
+        #expect(r.area?.retiredOn == DayDate("2028-01-01"))
+        #expect(r.area?.replacedBy?.count == 2)
+        #expect(r.area?.replacedBy?[0].id == "trakt-7")
+        #expect(r.area?.replacedBy?[0].label == "Område 7")
+        #expect(r.area?.replacedBy?[1].label == nil)
+        #expect(r.area?.replacedBy?[1].day == nil)
+    }
+
+    @Test func adressUtanFalten() throws {
+        let r = try decodeNedlagt { json in
+            var area = json["area"] as! [String: Any]
+            area["retiredOn"] = nil
+            area["replacedBy"] = nil
+            json["area"] = area
+        }
+        #expect(r.area?.retiredOn == nil)
+        #expect(r.area?.replacedBy == nil)
+        #expect(r.area?.day == "Måndag, udda vecka")
+    }
+
+    @Test func adressUtanOmradeHarIngetOmrade() throws {
+        let r = try JSONDecoder().decode(AddressResponse.self, from: fixtureData("adress"))
+        #expect(r.area == nil)
+    }
+
+    @Test func trasigEfterfoljareTasBort() throws {
+        let r = try decodeNedlagt { json in
+            var area = json["area"] as! [String: Any]
+            var list = area["replacedBy"] as! [[String: Any]]
+            list[0]["url"] = nil
+            area["replacedBy"] = list
+            json["area"] = area
+        }
+        #expect(r.area?.replacedBy?.map(\.id) == ["trakt-8"])
+        let none = try decodeNedlagt { json in
+            var area = json["area"] as! [String: Any]
+            area["replacedBy"] = [["id": "x", "name": "Utan länk"]]
+            json["area"] = area
+        }
+        #expect(none.area?.replacedBy == nil)
+    }
+
+    @Test func trasigtRetiredOn() throws {
+        let r = try decodeNedlagt { json in
+            var area = json["area"] as! [String: Any]
+            area["retiredOn"] = "snart"
+            json["area"] = area
+        }
+        #expect(r.area?.retiredOn == nil)
+        #expect(r.area?.replacedBy?.count == 2)
+        #expect(r.address.id == "trakt-1")
     }
 }

@@ -78,6 +78,47 @@ final class CoreFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["När töms dina kärl?"].exists)
     }
 
+    func testValjOmradeIgenErsatterOmradet() {
+        // Askön (Område 1) har ett meddelande om att orter flyttar mellan områden.
+        app.terminate()
+        app.launchArguments += ["-uitest-omrade-flyttat"]
+        app.launch()
+
+        open("Gata och husnummer")
+        let field = app.textFields["Gata och husnummer"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("okänd gata 1, Avesta")
+        openAreaPicker()
+        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Askön")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
+        let save = app.buttons["Spara området"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+
+        XCTAssertTrue(app.staticTexts["Orter flyttar till andra områden"].waitForExistence(timeout: 10), "Kortet om det flyttade området ska visas")
+        // Arket som sparade området ska ha stängts helt, annars tas inte nästa ark emot.
+        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: save)
+        wait(for: [closed], timeout: 10)
+        let reselect = app.buttons["Välj område igen"]
+        XCTAssertTrue(reselect.exists, "Knappen ska läsas som en knapp")
+        reselect.tap()
+
+        // Områdena hämtas för adressens kommun. Ett annat område än Askön väljs.
+        let other = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Skogsbo")).firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 10), "Områdesvalet ska öppnas direkt")
+        other.tap()
+        let confirm = app.buttons["Spara området"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+
+        XCTAssertTrue(app.staticTexts["hem-rubrik"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Skogsbo")).firstMatch.waitForExistence(timeout: 10), "Det nya området ska visas på hemskärmen")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Askön")).firstMatch.exists, "Det gamla området ska vara ersatt")
+        XCTAssertFalse(app.staticTexts["Orter flyttar till andra områden"].exists, "Inget områdeskort ska finnas kvar")
+    }
+
     func testPaminnelserArAvstangdaFranBorjan() {
         addAddress()
         XCTAssertTrue(homeCard.waitForExistence(timeout: 5))

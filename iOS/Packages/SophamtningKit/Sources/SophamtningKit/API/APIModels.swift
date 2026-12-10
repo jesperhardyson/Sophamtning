@@ -49,13 +49,19 @@ public struct AreaDetails: Codable, Hashable, Sendable {
     public let otherDays: [String]
     /// Det som sökningen matchar på. Visas inte.
     public let searchTerms: [String]
+    /// Sista dagen området tömmer, när källan har lagt ner det. `nil` för områden som finns kvar och när fältet är trasigt.
+    public let retiredOn: DayDate?
+    /// Områdena som tar över, eller `nil` när källan inte anger några. En trasig efterföljare tas bort.
+    public let replacedBy: [AreaSuccessor]?
 
-    public init(day: String, label: String?, places: [String], otherDays: [String] = [], searchTerms: [String] = []) {
+    public init(day: String, label: String?, places: [String], otherDays: [String] = [], searchTerms: [String] = [], retiredOn: DayDate? = nil, replacedBy: [AreaSuccessor]? = nil) {
         self.day = day
         self.label = label
         self.places = places
         self.otherDays = otherDays
         self.searchTerms = searchTerms
+        self.retiredOn = retiredOn
+        self.replacedBy = replacedBy
     }
 
     public init(from decoder: Decoder) throws {
@@ -65,6 +71,38 @@ public struct AreaDetails: Codable, Hashable, Sendable {
         places = ((try? c.decodeIfPresent([String].self, forKey: .places)) ?? nil) ?? []
         otherDays = ((try? c.decodeIfPresent([String].self, forKey: .otherDays)) ?? nil) ?? []
         searchTerms = ((try? c.decodeIfPresent([String].self, forKey: .searchTerms)) ?? nil) ?? []
+        // Ett trasigt datum ger ett område som inte är nedlagt. Det får inte fälla resten.
+        retiredOn = (try? c.decodeIfPresent(DayDate.self, forKey: .retiredOn)) ?? nil
+        // En trasig efterföljare tas bort, och blir ingen kvar finns ingen lista.
+        let raw = (try? c.decodeIfPresent([Lenient<AreaSuccessor>].self, forKey: .replacedBy)) ?? nil
+        let successors = (raw ?? []).compactMap(\.value)
+        replacedBy = successors.isEmpty ? nil : successors
+    }
+}
+
+/// Ett område som tar över när ett område läggs ner. `url` är områdets schema i API:t och får inte kodas om.
+public struct AreaSuccessor: Codable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+    public let label: String?
+    public let day: String?
+    public let url: URL
+
+    public init(id: String, name: String, label: String?, day: String?, url: URL) {
+        self.id = id
+        self.name = name
+        self.label = label
+        self.day = day
+        self.url = url
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? nil
+        day = (try? c.decodeIfPresent(String.self, forKey: .day)) ?? nil
+        url = try c.decode(URL.self, forKey: .url)
     }
 }
 
@@ -292,8 +330,10 @@ public struct AddressResponse: Codable, Hashable, Sendable {
     public let schedule: SchedulePeriod?
     /// Källans meddelanden som gällde när svaret hämtades. `[]` i äldre svar och när fältet saknas eller är trasigt.
     public let messages: [SourceMessage]
+    /// Områdets detaljer från svarets översta nivå, med `retiredOn` och `replacedBy`. `nil` för adresser, i äldre svar och när fältet är trasigt.
+    public let area: AreaDetails?
 
-    public init(today: DayDate, address: Address, next: [NextPickup], summary: String, events: [PickupEvent], bins: [Bin], fractions: [String: FractionInfo], links: Links, updatedAt: DayDate, schedule: SchedulePeriod? = nil, messages: [SourceMessage] = []) {
+    public init(today: DayDate, address: Address, next: [NextPickup], summary: String, events: [PickupEvent], bins: [Bin], fractions: [String: FractionInfo], links: Links, updatedAt: DayDate, schedule: SchedulePeriod? = nil, messages: [SourceMessage] = [], area: AreaDetails? = nil) {
         self.today = today
         self.address = address
         self.next = next
@@ -305,6 +345,7 @@ public struct AddressResponse: Codable, Hashable, Sendable {
         self.updatedAt = updatedAt
         self.schedule = schedule
         self.messages = messages
+        self.area = area
     }
 }
 
@@ -325,6 +366,8 @@ extension AddressResponse {
         // Saknas, `null` eller trasigt: inga meddelanden. Ett trasigt meddelande tas bort och fäller inte de andra.
         let raw = (try? c.decodeIfPresent([Lenient<SourceMessage>].self, forKey: .messages)) ?? nil
         messages = (raw ?? []).compactMap(\.value)
+        // Saknas, `null` eller trasigt: inget område. Schemat visas ändå.
+        area = (try? c.decodeIfPresent(AreaDetails.self, forKey: .area)) ?? nil
     }
 }
 

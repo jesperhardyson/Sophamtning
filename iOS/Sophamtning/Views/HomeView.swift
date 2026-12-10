@@ -15,6 +15,8 @@ struct HomeView: View {
     /// Adressen som ersätts när sökningen "Sök igen" sparar en ny, och adresserna som fanns innan sökningen öppnades.
     @State private var replacing: AddressKey?
     @State private var knownKeys: Set<AddressKey> = []
+    /// Området som valdes i adressflödet för "Välj område igen".
+    @State private var chosenKey: AddressKey?
     @State private var confirmingStartOver = false
     /// Adressen som står öppen efter ett svep. Bara en åt gången, och scrollning stänger den.
     @State private var openRow: AddressKey?
@@ -115,12 +117,13 @@ struct HomeView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: saves)
         // Efter en accepterad inbjudan öppnas arket Hushåll. Är Inställningar öppet öppnar den vyn arket i stället.
         .onChange(of: model.householdSheetRequested, initial: true) { presentRequestedHousehold() }
-        .sheet(item: $sheet, onDismiss: { replacing = nil; presentRequestedHousehold() }) { sheet in
+        .sheet(item: $sheet, onDismiss: { replacing = nil; chosenKey = nil; presentRequestedHousehold() }) { sheet in
             switch sheet {
             case .settings: SettingsView(model: model, onClose: { self.sheet = nil })
             case .household: HouseholdSheet(model: model)
             case .add: addFlow(root: .search(source: nil))
             case .kommun: addFlow(root: .kommun)
+            case .reselect(let card): addFlow(root: root(for: card), changing: card)
             }
         }
     }
@@ -189,16 +192,62 @@ struct HomeView: View {
     }
 
     /// Adressflödet. Efter en sparad adress stängs arket, och hemskärmen hämtar schemat.
-    private func addFlow(root: AddRoute) -> some View {
+    private func addFlow(root: AddRoute, changing card: AreaChangeCard? = nil) -> some View {
         AddFlowView(model: model, root: root, onClose: { sheet = nil }, onSaved: {
-            // "Sök igen": den gamla adressen ersätts först nu, när den nya är sparad.
-            if let old = replacing, let new = model.addresses.first(where: { !knownKeys.contains($0.key) })?.key {
-                model.replace(old, with: new)
+            if let card {
+                // Schemat hämtas när adressen har bytts, inte före.
+                finishAreaChange(card)
+            } else {
+                if let old = replacing, let new = model.addresses.first(where: { !knownKeys.contains($0.key) })?.key {
+                    // "Sök igen": den gamla adressen ersätts först nu, när den nya är sparad.
+                    model.replace(old, with: new)
+                }
+                Task { await model.refreshAll(manual: false) }
             }
             sheet = nil
             saves += 1
-            Task { await model.refreshAll(manual: false) }
-        })
+        }, onChosen: { chosenKey = $0 })
+    }
+
+    /// Roten i adressflödet för "Välj område igen": områdena för kommunen, eller bara efterföljarna för ett nedlagt område.
+    private func root(for card: AreaChangeCard) -> AddRoute {
+        switch card.kind {
+        case .moved:
+            return .reselect(card.address)
+        case .retired(_, let successors):
+            guard let address = model.addresses.first(where: { $0.key == card.address }) else { return .reselect(card.address) }
+            return .areas(title: "Välj nytt område", place: nil, hits: AreaChanges.successorHits(for: address, successors: successors), sources: [])
+        }
+    }
+
+    /// Krysset på ett flyttat område stänger bara meddelandet. Det bekräftar inte området.
+    private func dismissAreaMessage(_ card: AreaChangeCard) {
+        guard let message = card.message else { return }
+        model.dismissSourceMessage(ActiveSourceMessage(source: card.address.source, message: message))
+    }
+
+    private func startAreaChange(_ card: AreaChangeCard) {
+        chosenKey = nil
+        knownKeys = Set(model.addresses.map(\.key))
+        sheet = .reselect(card)
+    }
+
+    /// Efter ett område i flödet: ett nytt område ersätter adressen. Samma område som förut bekräftar det bara, och ett
+    /// område som redan var sparat ersätter adressen men behåller sitt namn.
+    private func finishAreaChange(_ card: AreaChangeCard) {
+        // Bara det valda området avgör. En adress som hushållet la till medan arket var öppet ska inte väljas.
+        let chosen = chosenKey
+        let wasSaved = chosen.map { knownKeys.contains($0) } ?? false
+        Task {
+            if let chosen {
+                if chosen == card.address {
+                    if case .moved = card.kind { model.confirmArea(card) }
+                } else {
+                    await model.replaceArea(card, with: chosen, newWasSaved: wasSaved)
+                }
+            }
+            await model.refreshAll(manual: false)
+        }
     }
 
     // MARK: Delar
@@ -289,6 +338,13 @@ struct HomeView: View {
                 SourceMessageCard(model: model, item: item, onOpenLink: { messageLink = $0 }) {
                     withAnimation(Motion.transition(reduceMotion: reduceMotion)) { model.dismissSourceMessage(item) }
                 }
+                .padding(.bottom, 16)
+                .transition(.opacity)
+            }
+            ForEach(model.visibleAreaChanges) { card in
+                AreaChangeCardView(card: card, onChange: { startAreaChange(card) }, onClose: card.closable ? {
+                    withAnimation(Motion.transition(reduceMotion: reduceMotion)) { dismissAreaMessage(card) }
+                } : nil)
                 .padding(.bottom, 16)
                 .transition(.opacity)
             }
@@ -513,9 +569,20 @@ private struct HomeTitle: View {
     }
 }
 
-enum HomeSheet: String, Identifiable {
+enum HomeSheet: Identifiable {
     case settings, add, kommun, household
-    var id: String { rawValue }
+    /// Adressflödet för kortet om ett ändrat område.
+    case reselect(AreaChangeCard)
+
+    var id: String {
+        switch self {
+        case .settings: "settings"
+        case .add: "add"
+        case .kommun: "kommun"
+        case .household: "household"
+        case .reselect(let card): "reselect/\(card.id)"
+        }
+    }
 }
 
 /// "Vill du bli påmind?" efter att den första adressen har sparats. Påminnelser är avstängda från början, och kortet
@@ -728,6 +795,26 @@ private struct SourceMessageCard: View {
             link: item.message.url.flatMap(WebLink.init(url:)).map { link in
                 MessageCard.Link(title: model.sourceName(for: item.source).map { "Läs mer hos \($0)" } ?? "Läs mer") { onOpenLink(link) }
             },
+            closeLabel: "Stäng meddelandet",
+            onClose: onClose
+        )
+    }
+}
+
+/// Ett område som källan ändrar. Knappen står där länken brukar stå och läses som en knapp. Ett nedlagt område har inget
+/// kryss, eftersom det inte går att stänga bort utan att välja nytt.
+private struct AreaChangeCardView: View {
+    let card: AreaChangeCard
+    let onChange: () -> Void
+    let onClose: (() -> Void)?
+
+    var body: some View {
+        MessageCard(
+            style: .neutral,
+            icon: "map",
+            title: card.title,
+            message: card.text,
+            link: MessageCard.Link(title: card.buttonTitle, isButton: true, open: onChange),
             closeLabel: "Stäng meddelandet",
             onClose: onClose
         )

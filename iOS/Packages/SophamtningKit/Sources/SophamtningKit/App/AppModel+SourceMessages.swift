@@ -16,7 +16,18 @@ extension AppModel {
     public var visibleSourceMessages: [ActiveSourceMessage] {
         // Schemana är inte observerade, men räknaren är det.
         _ = scheduleRevision
-        return activeSourceMessages().filter { !sourceMessageMemory.isDismissed($0.key) }
+        return activeSourceMessages().filter { !AreaChanges.isAreaMessage($0.message) && !sourceMessageMemory.isDismissed($0.key) }
+    }
+
+    /// Korten för adresser vars område flyttar eller läggs ner, i adresslistans ordning. Områdesmeddelandena visas här
+    /// och inte i `visibleSourceMessages`.
+    public var visibleAreaChanges: [AreaChangeCard] {
+        _ = scheduleRevision
+        var responses: [AddressKey: AddressResponse] = [:]
+        for address in addresses {
+            if let response = schedules[address.key]?.response { responses[address.key] = response }
+        }
+        return AreaChanges.cards(addresses: addresses, responses: responses, memory: sourceMessageMemory, today: StockholmClock.today(now: now()))
     }
 
     /// Källans namn från den sparade källistan, eller `nil` när listan inte har hämtats.
@@ -27,6 +38,54 @@ extension AppModel {
     /// Stänger kortet. Går minnet inte att läsa stängs det bara tills appen startas om, och filen skrivs inte över.
     public func dismissSourceMessage(_ item: ActiveSourceMessage) {
         sourceMessageMemory.dismiss(item.key)
+        saveSourceMessageMemory()
+    }
+
+    /// Bara för kort om flyttade områden (`.moved`): ett nedlagt område går inte att stänga bort utan att välja nytt.
+    /// Samma område valt igen: kortet stängs och meddelandet räknas som sett, så att ingen notis kommer för det.
+    public func confirmArea(_ card: AreaChangeCard) {
+        guard let message = card.message else { return }
+        markAreaMessageHandled(SourceMessageKey(source: card.address.source, id: message.id))
+    }
+
+    /// Ett nytt område har sparats av adressflödet, och den gamla adressen byts mot det. `newWasSaved` säger om nyckeln
+    /// fanns sparad innan flödet öppnades: då behåller den sitt namn men tar den gamlas huvudadress och notisval.
+    /// Meddelandet om det nya området stängs och räknas som sett.
+    /// Är den gamla delad i hushållet går hushållet först: den nya delas och den gamla slutar delas, och först sedan byts
+    /// adressen lokalt. Annars skulle hushållet lägga tillbaka den gamla bredvid den nya. Går något av stegen fel ändras
+    /// inget lokalt, och en ny adress som flödet nyss sparade tas bort igen. Svaret är om bytet lyckades.
+    @discardableResult
+    public func replaceArea(_ card: AreaChangeCard, with new: AddressKey, newWasSaved: Bool) async -> Bool {
+        let old = card.address
+        if isShared(old) {
+            // Hushållet ska få den sammanslagna adressen, så den nya får den gamlas namn innan den delas.
+            if !newWasSaved, let name = addresses.first(where: { $0.key == old })?.displayName {
+                rename(new, to: name)
+            }
+            // En adress som redan var delad före bytet ska vara delad även om bytet misslyckas.
+            let newWasShared = isShared(new)
+            var failed = !(await setShared(true, for: new))
+            if !failed, !(await setShared(false, for: old)) {
+                // Den nya delas nu: den slutar delas igen, så att den inte läggs tillbaka bredvid den gamla.
+                if !newWasShared { _ = await setShared(false, for: new) }
+                failed = true
+            }
+            if failed {
+                if !newWasSaved { remove(new) }
+                lastStorageError = "Kunde inte byta området i hushållet. Försök igen."
+                return false
+            }
+        }
+        guard replaceAddress(old, with: new, keepingNewName: newWasSaved) else { return false }
+        if let message = card.message, let id = AreaChanges.messageId(message.id, movedFrom: old.id, to: new.id) {
+            markAreaMessageHandled(SourceMessageKey(source: new.source, id: id))
+        }
+        return true
+    }
+
+    private func markAreaMessageHandled(_ key: SourceMessageKey) {
+        sourceMessageMemory.markSeen([key])
+        sourceMessageMemory.dismiss(key)
         saveSourceMessageMemory()
     }
 
