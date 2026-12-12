@@ -107,7 +107,7 @@ Miljön håller secrets och kräver Jespers godkännande innan jobbet kör, som 
 
 1. På GitHub: repot > **Settings** > **Environments** > **New environment**, namn `googleplay` > **Configure environment**.
 2. **Deployment protection rules:** kryssa i **Required reviewers** och lägg till `jesperhardyson`. Lämna **Prevent self-review** av, eftersom Jesper både startar och godkänner. **Save protection rules**.
-3. **Deployment branches and tags:** **Selected branches and tags** > **Add deployment branch or tag rule**: `main`. Bara `main`: testbyggen görs från `main` efter att en PR är mergad.
+3. **Deployment branches and tags:** **Selected branches and tags** > **Add deployment branch or tag rule**, **Ref type: Branch** och `main`. Med typen Tag stoppas jobbet med "Branch main is not allowed to deploy to googleplay". Bara `main`: testbyggen görs från `main` efter att en PR är mergad.
 
 Secrets läggs in från en terminal i repot med `gh`. Båda filerna är base64-kodade, som `ASC_KEY_P8`. Kommandon utan `--body` frågar efter värdet, som då inte syns och inte hamnar i historiken:
 
