@@ -433,6 +433,8 @@ private struct WideCalendar: View {
     @State private var edge: Edge = .trailing
 
     private static let cellSpacing: CGFloat = 4
+    /// Kortets marginal i sidled.
+    private static let cardPadding: CGFloat = 16
     /// Sju celler på minst 88 pt, som rymmer en chip med ikon och namn i full storlek, och mellanrummen.
     private static let gridWidth: CGFloat = 7 * 88 + 6 * cellSpacing
 
@@ -455,6 +457,10 @@ private struct WideCalendar: View {
                 ScheduleList(rows: notes, shown: true)
             }
         }
+        // Bredden mäts här, och inte på kortet, eftersom kortet inte ritas när listan är tom. Då skulle bredden stå kvar
+        // och kalendern inte komma tillbaka när fönstret blir bredare.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width - 2 * Self.cardPadding } action: { width = $0 }
         // Går dagen över till en ny månad visas den nya innevarande månaden.
         .onChange(of: WideLayout.monthID(now: now)) { offset = 0 }
     }
@@ -482,8 +488,7 @@ private struct WideCalendar: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .padding(EdgeInsets(top: 18, leading: 16, bottom: 12, trailing: 16))
+        .padding(EdgeInsets(top: 18, leading: Self.cardPadding, bottom: 12, trailing: Self.cardPadding))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
