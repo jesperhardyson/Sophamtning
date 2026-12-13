@@ -147811,11 +147811,11 @@
               "type": "frame",
               "id": "H1P2X",
               "x": 64,
-              "y": 96,
+              "y": 72,
               "name": "Text",
               "width": 608,
               "layout": "vertical",
-              "gap": 16,
+              "gap": 20,
               "children": [
                 {
                   "type": "text",
@@ -147880,6 +147880,286 @@
                       "type": "ref",
                       "ref": "b1np4",
                       "name": "Chip"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "FPhDW",
+                  "name": "Funktioner",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "V1LEsh",
+                      "name": "Nästa tömning och dagar kvar för varje kärl",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "iaXsk",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "a2Huq",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "calendar-clock",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "XsnRr",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Nästa tömning och dagar kvar för varje kärl",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "j1M9j6",
+                      "name": "Påminnelse kvällen före, samma morgon eller båda",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "FpuLB",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "FMNFD",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "bell-ring",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "mE4oy",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Påminnelse kvällen före, samma morgon eller båda",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "r2kLl",
+                      "name": "Live Activity på låsskärmen",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "cO87L",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "d6NZs",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "lock",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "TX5Go",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Live Activity på låsskärmen",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "W94xrg",
+                      "name": "Widget på hemskärmen",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Wg4sc",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "NDdVs",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "layout-grid",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "SoSl8",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Widget på hemskärmen",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dlZe3",
+                      "name": "Dela adresser med hushållet",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "H1fvrb",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "I9QKC9",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "users",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "WYNm3",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Dela adresser med hushållet",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "zGpvy",
+                      "name": "Inget konto, ingen reklam, ingen spårning",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ycLoY",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "fc0Po",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "shield-check",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "ZdQCB",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Inget konto, ingen reklam, ingen spårning",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -151136,9 +151416,9 @@
               "type": "frame",
               "id": "vMAO3",
               "x": 56,
-              "y": 48,
+              "y": 44,
               "name": "Text",
-              "width": 420,
+              "width": 340,
               "layout": "vertical",
               "gap": 16,
               "children": [
@@ -151158,24 +151438,38 @@
                 },
                 {
                   "type": "frame",
-                  "id": "so9Ke",
+                  "id": "YqFMa",
                   "name": "Chips 1",
                   "gap": 8,
                   "children": [
                     {
-                      "id": "SjgSs",
+                      "id": "Oo1uO",
                       "type": "ref",
                       "ref": "b6R4P",
                       "name": "Chip"
                     },
                     {
-                      "id": "aj1P3",
+                      "id": "L85yv",
                       "type": "ref",
                       "ref": "v7CoAp",
                       "name": "Chip"
                     },
                     {
-                      "id": "S1gc44",
+                      "id": "YH6ZC",
+                      "type": "ref",
+                      "ref": "XJJcm",
+                      "name": "Chip"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "m1X1t",
+                  "name": "Chips 2",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "id": "Uy1ml",
                       "type": "ref",
                       "ref": "OGMxh",
                       "name": "Chip"
@@ -151184,24 +151478,18 @@
                 },
                 {
                   "type": "frame",
-                  "id": "Juh1o",
-                  "name": "Chips 2",
+                  "id": "VoZDW",
+                  "name": "Chips 3",
                   "gap": 8,
                   "children": [
                     {
-                      "id": "QQIMs",
+                      "id": "XpmzK",
                       "type": "ref",
                       "ref": "jB0Ev",
                       "name": "Chip"
                     },
                     {
-                      "id": "jKCuh",
-                      "type": "ref",
-                      "ref": "XJJcm",
-                      "name": "Chip"
-                    },
-                    {
-                      "id": "rhRtW",
+                      "id": "s2zrbp",
                       "type": "ref",
                       "ref": "b1np4",
                       "name": "Chip"
@@ -151218,7 +151506,7 @@
               "width": 480,
               "height": 480,
               "x": 114,
-              "y": 213,
+              "y": 283,
               "descendants": {
                 "kvvAZ": {
                   "fill": "#3e6f98"
@@ -151269,7 +151557,7 @@
               "width": 480,
               "height": 480,
               "x": 334,
-              "y": 238,
+              "y": 303,
               "descendants": {
                 "kvvAZ": {
                   "fill": "#b4532b"
@@ -151320,7 +151608,7 @@
               "width": 480,
               "height": 480,
               "x": 554,
-              "y": 198,
+              "y": 268,
               "descendants": {
                 "kvvAZ": {
                   "fill": "#2c7d8e"
@@ -151368,9 +151656,291 @@
               "type": "ref",
               "ref": "MSvJz",
               "name": "Kalenderbricka",
-              "x": 684,
-              "y": 56,
+              "x": 70,
+              "y": 323,
               "rotation": -8
+            },
+            {
+              "type": "frame",
+              "id": "fhl7K",
+              "x": 430,
+              "y": 48,
+              "name": "Funktioner",
+              "width": 350,
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "JneDw",
+                  "name": "Nästa tömning och dagar kvar för varje kärl",
+                  "width": "fill_container",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "CMGPu",
+                      "name": "Ikon",
+                      "width": 30,
+                      "height": 30,
+                      "fill": "$card-overlay",
+                      "cornerRadius": 15,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "xSLwE",
+                          "name": "Ikon",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "calendar-clock",
+                          "library": "lucide",
+                          "fill": "$on-primary"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "o6UR4",
+                      "name": "Text",
+                      "fill": "$on-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Nästa tömning och dagar kvar för varje kärl",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 15,
+                      "fontWeight": "700"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "KG421",
+                  "name": "Påminnelse kvällen före, samma morgon eller båda",
+                  "width": "fill_container",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "LgZ27",
+                      "name": "Ikon",
+                      "width": 30,
+                      "height": 30,
+                      "fill": "$card-overlay",
+                      "cornerRadius": 15,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "qPbIr",
+                          "name": "Ikon",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "bell-ring",
+                          "library": "lucide",
+                          "fill": "$on-primary"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "gtWKl",
+                      "name": "Text",
+                      "fill": "$on-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Påminnelse kvällen före, samma morgon eller båda",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 15,
+                      "fontWeight": "700"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "wQn1Z",
+                  "name": "Live Activity på låsskärmen",
+                  "width": "fill_container",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "tbtQ4",
+                      "name": "Ikon",
+                      "width": 30,
+                      "height": 30,
+                      "fill": "$card-overlay",
+                      "cornerRadius": 15,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "C4v7m",
+                          "name": "Ikon",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "lock",
+                          "library": "lucide",
+                          "fill": "$on-primary"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "oVfJe",
+                      "name": "Text",
+                      "fill": "$on-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Live Activity på låsskärmen",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 15,
+                      "fontWeight": "700"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "w2R62s",
+                  "name": "Widget på hemskärmen",
+                  "width": "fill_container",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Qrl9E",
+                      "name": "Ikon",
+                      "width": 30,
+                      "height": 30,
+                      "fill": "$card-overlay",
+                      "cornerRadius": 15,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "sPE76",
+                          "name": "Ikon",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "layout-grid",
+                          "library": "lucide",
+                          "fill": "$on-primary"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "fwk7y",
+                      "name": "Text",
+                      "fill": "$on-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Widget på hemskärmen",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 15,
+                      "fontWeight": "700"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "S6PUXX",
+                  "name": "Dela adresser med hushållet",
+                  "width": "fill_container",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Re8k9",
+                      "name": "Ikon",
+                      "width": 30,
+                      "height": 30,
+                      "fill": "$card-overlay",
+                      "cornerRadius": 15,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "wsAfd",
+                          "name": "Ikon",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "users",
+                          "library": "lucide",
+                          "fill": "$on-primary"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "L01JVf",
+                      "name": "Text",
+                      "fill": "$on-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Dela adresser med hushållet",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 15,
+                      "fontWeight": "700"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Y9RDE",
+                  "name": "Inget konto, ingen reklam, ingen spårning",
+                  "width": "fill_container",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "hDlAM",
+                      "name": "Ikon",
+                      "width": 30,
+                      "height": 30,
+                      "fill": "$card-overlay",
+                      "cornerRadius": 15,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "Eomon",
+                          "name": "Ikon",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "shield-check",
+                          "library": "lucide",
+                          "fill": "$on-primary"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "tGyzh",
+                      "name": "Text",
+                      "fill": "$on-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Inget konto, ingen reklam, ingen spårning",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 15,
+                      "fontWeight": "700"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -157597,11 +158167,11 @@
               "type": "frame",
               "id": "Sy9xm",
               "x": 64,
-              "y": 96,
+              "y": 72,
               "name": "Text",
               "width": 608,
               "layout": "vertical",
-              "gap": 16,
+              "gap": 20,
               "children": [
                 {
                   "type": "text",
@@ -157666,6 +158236,286 @@
                       "type": "ref",
                       "ref": "b1np4",
                       "name": "Chip"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "u5NEi",
+                  "name": "Funktioner",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "L4pGB",
+                      "name": "Nästa tömning och dagar kvar för varje kärl",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "mJqza",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "blJlN",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "calendar-clock",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "jITJa",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Nästa tömning och dagar kvar för varje kärl",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "wEWjF",
+                      "name": "Påminnelse kvällen före, samma morgon eller båda",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "WVfTF",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "X0zEH",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "bell-ring",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "eZ8Af",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Påminnelse kvällen före, samma morgon eller båda",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "U85rnA",
+                      "name": "Live Activity på låsskärmen",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "wTj52",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "r4Xiw",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "lock",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "PUjXy",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Live Activity på låsskärmen",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "C0Bh7",
+                      "name": "Widget på hemskärmen",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "u2ybJl",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "RhqOb",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "layout-grid",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "lGSxC",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Widget på hemskärmen",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "RMz7A",
+                      "name": "Dela adresser med hushållet",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "v4NZct",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "LCHie",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "users",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "VzAPS",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Dela adresser med hushållet",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Zej94",
+                      "name": "Inget konto, ingen reklam, ingen spårning",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "FIqNf",
+                          "name": "Ikon",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "$card-overlay",
+                          "cornerRadius": 17,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "wWijS",
+                              "name": "Ikon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "shield-check",
+                              "library": "lucide",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "JzRi3",
+                          "name": "Text",
+                          "fill": "$on-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Inget konto, ingen reklam, ingen spårning",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 17,
+                          "fontWeight": "700"
+                        }
+                      ]
                     }
                   ]
                 }
