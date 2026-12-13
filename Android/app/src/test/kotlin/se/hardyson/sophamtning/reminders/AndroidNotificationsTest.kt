@@ -15,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
 import se.hardyson.sophamtning.core.dates.StockholmClock
@@ -136,6 +137,19 @@ class AndroidNotificationsTest {
         assertEquals("Hämtrutterna läggs om", shown.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
         // En notis som visats direkt räknas inte som väntande, så planeringen tar aldrig bort den.
         assertTrue(notifications.pending().isEmpty())
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun kallnotisPaAndroid12KraverAttAnvandarenHarSlagitPaNotiser() = runBlocking {
+        // På Android 12 är notiser tillåtna från början. Ett meddelande från källan ger ändå ingen notis förrän användaren
+        // har slagit på en påminnelse eller Live Update, som på iOS och Android 13.
+        notifications.deliverNow("kalla.avesta.nya-rutter", "Avesta Vatten och Avfall", "Hämtrutterna läggs om")
+        assertNull(shown("kalla.avesta.nya-rutter"))
+
+        assertTrue(NotificationPermission(application).request())
+        notifications.deliverNow("kalla.avesta.nya-rutter", "Avesta Vatten och Avfall", "Hämtrutterna läggs om")
+        assertNotNull(shown("kalla.avesta.nya-rutter"))
     }
 
     @Test

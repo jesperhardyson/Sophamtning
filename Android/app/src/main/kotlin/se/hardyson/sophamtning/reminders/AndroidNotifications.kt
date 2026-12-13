@@ -84,7 +84,12 @@ class AndroidNotifications(
         }
     }
 
+    /**
+     * Ett meddelande från källan, direkt. Det visas bara när användaren själv har valt notiser, så att appen inte skickar
+     * notiser på Android 12 till någon som aldrig har slagit på något.
+     */
     override suspend fun deliverNow(identifier: String, title: String, body: String) {
+        if (!permission.userHasChosen()) return
         val notification = NotificationCompat.Builder(context, NotificationChannels.SOURCE_MESSAGES)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
