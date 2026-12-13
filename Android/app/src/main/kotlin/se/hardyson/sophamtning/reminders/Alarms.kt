@@ -7,8 +7,8 @@ import java.time.Instant
 
 /**
  * Alarmen för påminnelserna och Live Update. Får appen använda exakta alarm kommer de på minuten. Annars används ett inexakt
- * alarm från vald tid, som också går när telefonen vilar (Doze). Det kommer oftast inom några minuter, men kan bli senare
- * när telefonen har legat stilla länge. Appen begär aldrig exakta alarm själv: bara raden Exakta tider i inställningarna
+ * alarm från vald tid, som också går när telefonen vilar (Doze). Från Android 12 kommer det inom en timme, och senare när
+ * telefonen har legat stilla länge eller sparar batteri. Appen begär aldrig exakta alarm själv: bara raden Exakta tider i inställningarna
  * öppnar systemets inställning.
  */
 object Alarms {

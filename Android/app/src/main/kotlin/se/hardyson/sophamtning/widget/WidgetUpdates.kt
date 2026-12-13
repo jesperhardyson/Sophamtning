@@ -28,6 +28,7 @@ import androidx.core.content.edit
 import androidx.glance.appwidget.updateAll
 import se.hardyson.sophamtning.core.app.AppModel
 import se.hardyson.sophamtning.core.dates.StockholmClock
+import se.hardyson.sophamtning.core.widget.WidgetData
 import se.hardyson.sophamtning.reminders.ReceiverWork
 import se.hardyson.sophamtning.tile.PlaceOutTileService
 
@@ -143,17 +144,45 @@ object WidgetUpdates {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    /**
+     * Lägger ett nytt försök när widgeten inte kunde läsa filerna, som `reloadDate` på iOS: inom 15 minuter, utan att väcka
+     * telefonen. Gick filerna att läsa tas ett väntande försök bort.
+     */
+    fun armRetry(context: Context, data: WidgetData, now: Instant = Instant.now()) {
+        val manager = context.getSystemService(AlarmManager::class.java)
+        val at = data.reloadDate(now)
+        if (at == null) {
+            manager.cancel(retryIntent(context))
+        } else {
+            manager.set(AlarmManager.RTC, at.toEpochMilli(), retryIntent(context))
+        }
+    }
+
+    private fun retryIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, MidnightReceiver::class.java).setAction(ACTION_RETRY),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
     private const val PREFERENCES = "widget"
     private const val PREVIEW_VERSION = "förhandsvisning"
     const val ACTION_MIDNIGHT = "se.hardyson.sophamtning.action.MIDNATT"
+    const val ACTION_RETRY = "se.hardyson.sophamtning.action.WIDGET_IGEN"
     private const val TAG = "Sophamtning"
 }
 
-/** Midnatt i Stockholm: widgetarna byter dag, och nästa midnatt läggs in. */
+/**
+ * Midnatt i Stockholm: widgetarna byter dag, och nästa midnatt läggs in. Också widgetens nya försök efter ett läsfel, som
+ * bara ritar om den.
+ */
 class MidnightReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != WidgetUpdates.ACTION_MIDNIGHT) return
-        WidgetUpdates.armMidnight(context)
+        when (intent.action) {
+            WidgetUpdates.ACTION_MIDNIGHT -> WidgetUpdates.armMidnight(context)
+            WidgetUpdates.ACTION_RETRY -> {}
+            else -> return
+        }
         val pending = goAsync()
         ReceiverWork.launch(finish = pending::finish) { WidgetUpdates.updateNow(context) }
     }

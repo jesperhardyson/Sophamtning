@@ -200,6 +200,25 @@ class NextPickupWidgetTest {
     }
 
     @Test
+    fun olasbaraFilerGerEttNyttForsokInomFemtonMinuter() {
+        // Adresserna går inte att läsa just nu. Widgeten visar det och försöker igen inom 15 minuter, som på iOS.
+        val broken = LocalStore(kotlin.io.path.createTempDirectory("widget-").toFile())
+        broken.setRawData("inte json".encodeToByteArray(), "addresses.json")
+        val now = Instant.parse("2026-11-06T11:00:00Z")
+        WidgetUpdates.armRetry(application, WidgetData.read(broken), now)
+        assertEquals(listOf(now.plus(java.time.Duration.ofMinutes(15)).toEpochMilli()), retryAlarms())
+
+        // Försöket ritar om widgeten.
+        val before = WidgetUpdates.version.value
+        application.sendBroadcast(Intent(WidgetUpdates.ACTION_RETRY).setClass(application, MidnightReceiver::class.java))
+        idleUntil { WidgetUpdates.version.value > before }
+
+        // Går filerna att läsa behövs inget nytt försök, och ett väntande tas bort.
+        WidgetUpdates.armRetry(application, WidgetData.read(store()), now)
+        assertTrue(retryAlarms().isEmpty())
+    }
+
+    @Test
     fun midnattLaggsInVidStartEfterTvangsstopp() {
         // En widget ligger på hemskärmen, men appen har tvångsstoppats och systemet har tagit bort alarmet.
         shadowOf(AppWidgetManager.getInstance(application)).bindAppWidgetId(1, ComponentName(application, NextPickupWidgetReceiver::class.java))
@@ -247,6 +266,10 @@ class NextPickupWidgetTest {
     private fun idle(millis: Long) {
         org.robolectric.shadows.ShadowLooper.idleMainLooper(millis, java.util.concurrent.TimeUnit.MILLISECONDS)
     }
+
+    private fun retryAlarms() = alarms.scheduledAlarms
+        .filter { shadowOf(it.operation).savedIntent.action == WidgetUpdates.ACTION_RETRY }
+        .map { it.triggerAtMs }
 
     private fun midnightAlarms() = alarms.scheduledAlarms
         .filter { shadowOf(it.operation).savedIntent.action == WidgetUpdates.ACTION_MIDNIGHT }

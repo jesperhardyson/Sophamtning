@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
@@ -88,6 +89,8 @@ class NextPickupWidget : GlanceAppWidget() {
             val version by WidgetUpdates.version.collectAsState()
             val data = remember(version) { WidgetData.read(store) }
             val now = remember(version) { clock() }
+            // Gick filerna inte att läsa försöker widgeten igen inom 15 minuter, i stället för att stå kvar så.
+            LaunchedEffect(data) { runCatching { WidgetUpdates.armRetry(context, data, now) } }
             NextPickupContent(data, now)
         }
     }

@@ -15,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
 import se.hardyson.sophamtning.core.dates.StockholmClock
@@ -139,6 +140,19 @@ class AndroidNotificationsTest {
     }
 
     @Test
+    @Config(sdk = [31])
+    fun kallnotisPaAndroid12KraverAttAnvandarenHarSlagitPaNotiser() = runBlocking {
+        // På Android 12 är notiser tillåtna från början. Ett meddelande från källan ger ändå ingen notis förrän användaren
+        // har slagit på en påminnelse eller Live Update, som på iOS och Android 13.
+        notifications.deliverNow("kalla.avesta.nya-rutter", "Avesta Vatten och Avfall", "Hämtrutterna läggs om")
+        assertNull(shown("kalla.avesta.nya-rutter"))
+
+        assertTrue(NotificationPermission(application).request())
+        notifications.deliverNow("kalla.avesta.nya-rutter", "Avesta Vatten och Avfall", "Hämtrutterna läggs om")
+        assertNotNull(shown("kalla.avesta.nya-rutter"))
+    }
+
+    @Test
     fun ingenNotisNarNotiserArAvstangda() = runBlocking {
         val notification = planned(monday)
         notifications.schedule(listOf(notification))
@@ -174,6 +188,27 @@ class AndroidNotificationsTest {
         AndroidNotifications.rescheduleAll(application, appStore, now)
         assertNull(shown(tooLate))
         assertNull(shown(passed))
+        assertTrue(ScheduledReminders(appStore).read().notifications.isEmpty())
+    }
+
+    @Test
+    fun forsenadPaminnelseVisasNarAppenPlanerarOmInnanAlarmetHarGatt() = runBlocking {
+        // Utan exakta tider kan alarmet komma upp till en timme sent. Appen öppnas 18:10, innan alarmet för 18:00 har gått.
+        val now = Instant.now()
+        val delayed = missed(now.minus(Duration.ofMinutes(10)), StockholmClock.today().plusDays(1))
+        val clocked = AndroidNotifications(application, appStore, NotificationPermission(application)) { now }
+        // Planeringen ser den inte som väntande, så den tas inte bort. Den visas i stället direkt, som om alarmet hade gått.
+        assertTrue(clocked.pending().none { it.identifier == delayed })
+        assertNotNull(shown(delayed))
+        assertTrue(ScheduledReminders(appStore).read().notifications.isEmpty())
+    }
+
+    @Test
+    fun forsenatAlarmSomStartarAppenVisasAvenNarDetArMerAnTvaTimmarSent() {
+        // Alarmet för 18:00 går först 20:30, efter Doze, och startar processen. Gränsen på två timmar gäller bara omstart.
+        val late = missed(Instant.now().minus(Duration.ofMinutes(150)), StockholmClock.today().plusDays(1))
+        application.onCreate()
+        assertNotNull(shown(late))
         assertTrue(ScheduledReminders(appStore).read().notifications.isEmpty())
     }
 

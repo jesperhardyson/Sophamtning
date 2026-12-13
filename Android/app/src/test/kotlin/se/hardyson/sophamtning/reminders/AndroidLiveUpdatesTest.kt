@@ -191,6 +191,16 @@ class AndroidLiveUpdatesTest {
     }
 
     @Test
+    fun bortsveptMedanProcessenVarDodVisasInteIgenNarAppenStartar() {
+        // Svepningen startar processen, och appen startar innan mottagaren hinner markera den som bortsvept.
+        val entry = ScheduledLiveUpdate("live.bortsvept", testKey, StockholmClock.today(), Instant.now().minus(java.time.Duration.ofHours(1)).toEpochMilli(), content, started = true)
+        ScheduledReminders(appStore).update { it.copy(liveUpdates = listOf(entry)) }
+
+        application.onCreate()
+        assertNull(shown(entry.id))
+    }
+
+    @Test
     fun visadFoeOmstartenFarBaraResterandeTid() {
         val now = Instant.now()
         val entry = ScheduledLiveUpdate("live.efter-omstart", testKey, StockholmClock.today(), now.minus(java.time.Duration.ofHours(11)).toEpochMilli(), content, started = true)
