@@ -4,6 +4,9 @@ import XCTest
 /// i ljust läge och största Dynamic Type i mörkt läge. Varje skärm sparas också som skärmdump i testresultatet.
 /// Mörkt läge sätts med `XCUIDevice.shared.appearance`, eftersom startargumentet `-AppleInterfaceStyle` inte påverkar appen.
 /// Klippt text granskas i vanlig storlek. Vid största storlek och för kontrast gäller undantagen längre ner.
+/// På iPad (stående) visas den valda adressen i den stora vyn, och hem är sidopanelen, som fälls ut bredvid den. Där finns
+/// inget huvudkort och ingen adressvy att gå tillbaka från: raden i sidopanelen väljer adressen. Liggande körs inte, eftersom
+/// skärmdumparna då blir förskjutna och ljusstyrkan i kanten inte går att mäta.
 @MainActor
 final class AccessibilityAuditTests: XCTestCase {
     private var app: XCUIApplication!
@@ -13,6 +16,14 @@ final class AccessibilityAuditTests: XCTestCase {
     private var appearanceToCheck: XCUIDevice.Appearance?
 
     private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    private let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    /// Rubriken över kärlen i adressvyn. På iPad står kärlen i den stora vyn under rubriken Kärlen.
+    private var binsTitle: String { isPad ? "Kärlen" : "Per kärl" }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        if isPad { XCUIDevice.shared.orientation = .portrait }
+    }
 
     override func tearDown() async throws {
         XCUIDevice.shared.appearance = .light
@@ -91,12 +102,14 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("sokning-traffar")
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Testgatan 1")).firstMatch)
 
-        // Hem med adress, adressvyn och inställningarna.
+        // Hem med adress, adressvyn och inställningarna. På iPad är kortet raden i sidopanelen, som fälls ut bredvid den
+        // stora vyn.
+        if isPad { showSidebar() }
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Testgatan 1")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         audit("hem")
         card.tap()
-        XCTAssertTrue(app.staticTexts["Per kärl"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[binsTitle].waitForExistence(timeout: 10))
         audit("adress-ovre")
         app.swipeUp()
         // Påminnelserna och länken Öppna Inställningar helt synliga, oavsett hur långt svepet landade.
@@ -105,9 +118,9 @@ final class AccessibilityAuditTests: XCTestCase {
         app.swipeUp()
         app.swipeUp()
         audit("adress-nedre")
-        app.buttons["BackButton"].firstMatch.tap()
+        if !isPad { app.buttons["BackButton"].firstMatch.tap() }
 
-        tap(app.buttons["Inställningar"])
+        tap(settingsButton())
         audit("installningar")
         app.swipeUp()
         audit("installningar-nedre")
@@ -142,18 +155,16 @@ final class AccessibilityAuditTests: XCTestCase {
 
         app.swipeDown()
         app.swipeDown()
+        if isPad { showSidebar() }
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Testgatan 1")).firstMatch)
-        XCTAssertTrue(app.staticTexts["Per kärl"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[binsTitle].waitForExistence(timeout: 10))
         audit("hushall-adress-ovre")
         let share = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Dela med hushållet")).firstMatch
         scrollTo(share)
         audit("hushall-adress-dela")
-        app.buttons["BackButton"].firstMatch.tap()
+        if !isPad { app.buttons["BackButton"].firstMatch.tap() }
 
-        tap(app.buttons["Inställningar"])
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Hushåll")).firstMatch
-        scrollTo(row)
-        tap(row)
+        openHousehold(fromSidebar: isPad)
         XCTAssertTrue(app.staticTexts["Kim"].waitForExistence(timeout: 10))
         audit("hushall-ark")
         app.swipeUp()
@@ -170,19 +181,51 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("hushall-hem-vantar")
         app.swipeDown()
         app.swipeDown()
+        if isPad { showSidebar() }
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Testgatan 1")).firstMatch)
-        XCTAssertTrue(app.staticTexts["Per kärl"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[binsTitle].waitForExistence(timeout: 10))
         audit("hushall-adress-vantar")
 
         // Utan hushåll: förklaringen och Bjud in till hushållet.
         app.terminate()
         launch(["-uitest-hushall-tomt"] + arguments)
-        tap(app.buttons["Inställningar"])
-        let emptyRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Hushåll")).firstMatch
-        scrollTo(emptyRow)
-        tap(emptyRow)
+        // Utan adresser har iPad det tomma läget, utan sidopanel. Där öppnas arket från inställningarna, som på iPhone.
+        openHousehold(fromSidebar: false)
         XCTAssertTrue(app.buttons["Bjud in till hushållet"].waitForExistence(timeout: 10))
         audit("hushall-ark-tomt")
+    }
+
+    /// Fäller ut sidopanelen på iPad med systemets knapp i den stora vyns fält. Knappen heter "Sidofält" eller
+    /// "Visa sidofältet" beroende på iOS-version.
+    private func showSidebar(file: StaticString = #filePath, line: UInt = #line) {
+        let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "sidofält")).firstMatch
+        guard toggle.waitForExistence(timeout: 10) else {
+            return XCTFail("Hittar inte knappen för sidopanelen i läget \(mode): \(app.buttons.debugDescription)", file: file, line: line)
+        }
+        toggle.tap()
+        // Den stora vyn blir smalare medan sidopanelen kommer in. Texten granskas först när den har landat.
+        sleep(2)
+    }
+
+    /// Öppnar arket Hushåll från raden i inställningarna, eller med knappen Hushåll i sidopanelen på iPad. Där står
+    /// knappen bakom arket Inställningar och har samma början som raden, så raden går inte att välja ut.
+    private func openHousehold(fromSidebar: Bool) {
+        if fromSidebar {
+            showSidebar()
+            tap(app.buttons["Hushåll"])
+        } else {
+            tap(settingsButton())
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Hushåll")).firstMatch
+            scrollTo(row)
+            tap(row)
+        }
+    }
+
+    /// Knappen Inställningar. På iPad står den i sidopanelen, som först fälls ut när den är infälld.
+    private func settingsButton() -> XCUIElement {
+        let settings = app.buttons["Inställningar"]
+        if isPad, !(settings.exists && settings.isHittable) { showSidebar() }
+        return settings
     }
 
     private func setAppearance(_ appearance: XCUIDevice.Appearance) {
@@ -294,8 +337,9 @@ final class AccessibilityAuditTests: XCTestCase {
         checkAppearance(in: screenshot, screen: screen)
         let mode = mode
         let checksClipping = checksClipping
-        // Tangentbordets ram plus raden med ordförslag, som ligger strax ovanför själva tangenterna.
-        let keyboardFrame = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.insetBy(dx: 0, dy: -48) : nil
+        // Tangentbordets ram plus raden med ordförslag, som ligger strax ovanför själva tangenterna. På iPad är raden 49 pt
+        // hög och börjar en punkt ovanför tangentbordets ram.
+        let keyboardFrame = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.insetBy(dx: 0, dy: -56) : nil
         // Granskningen hinner ibland inte klart i simulatorn (kod -56). Då görs den om en gång innan det räknas som fel.
         for attempt in 1...2 {
             do {
@@ -318,6 +362,10 @@ final class AccessibilityAuditTests: XCTestCase {
                         // Apples SiriTipView i Siri-kortet: frasen syns fullt ut i skärmdumpen, men ramen räknas som för smal.
                         // Vyn ritas av systemet och går inte att ändra från appen.
                         if element.elementType == .staticText, element.label == "Säg ”När töms soporna i Sophämtning”" { return true }
+                        // Etiketten i hjälten på iPad, med extra teckenavstånd: när sidopanelen står bredvid den stora vyn
+                        // räknas den som klippt, men skärmdumpen visar hela texten på en rad, och ramen är lika bred som
+                        // texten. I full bredd anmärks den inte.
+                        if element.elementType == .staticText, element.label.hasPrefix("NÄSTA TÖMNING") { return true }
                     }
                     // Kontrasten är kontrollerad mot designens färgpar. Granskningen räknar fel på text över bilder och
                     // genomskinliga ytor, så den är fortsatt avstängd.
