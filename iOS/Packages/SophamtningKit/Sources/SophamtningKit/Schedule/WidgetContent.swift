@@ -85,7 +85,8 @@ public enum WidgetContent: Equatable, Sendable {
         var order: [DayDate] = []
         // Per datum: fraktionerna i ordning, var och en med sitt eget uppskattade och sin egen varning.
         var merged: [DayDate: [String: (estimated: Bool, warning: String?)]] = [:]
-        for event in sorted where event.date > next {
+        // En händelse utan fraktioner ger ingen rad, som i adressvyn, så att widgeten aldrig ritar ett datum utan märken.
+        for event in sorted where event.date > next && !event.fractions.isEmpty {
             if merged[event.date] == nil { order.append(event.date) }
             var entry = merged[event.date] ?? [:]
             for id in event.fractions {

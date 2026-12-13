@@ -103,3 +103,17 @@ private func upcoming(_ events: [PickupEvent], at date: Date = now, limit: Int =
     // "mat" finns i båda händelserna och räknas som uppskattad, "rest" är säker och "papper" uppskattad.
     #expect(days[0].fractions.map(\.estimated) == [true, true, false])
 }
+
+@Test func testDatumUtanFraktionerGerIngenRad() {
+    // En händelse utan fraktioner ger ingen datumrad utan märken, som i adressvyn. Gränsen räknas efter de riktiga raderna.
+    let days = upcoming([
+        event("2026-11-09", ["rest"]),
+        event("2026-11-12", []),
+        event("2026-11-12", [], estimated: true),
+        event("2026-11-16", ["mat"]),
+        event("2026-11-19", []),
+        event("2026-11-23", ["papper"]),
+    ], limit: 2)
+    #expect(days.map(\.date.iso) == ["2026-11-16", "2026-11-23"])
+    #expect(days.allSatisfy { !$0.fractions.isEmpty })
+}
