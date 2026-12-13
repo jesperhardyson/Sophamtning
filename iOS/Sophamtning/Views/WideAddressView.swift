@@ -475,17 +475,23 @@ private struct WideCalendar: View {
                 list(days)
             } else {
                 header(month: month, range: range)
-                grid(month)
-                    .id(month.offset)
-                    .transition(reduceMotion ? .opacity : .push(from: edge))
-                    // Ett svep i sidled, även med två fingrar på en styrplatta, bläddrar. Ett drag uppåt eller nedåt, och
-                    // lodrät scrollning med styrplatta eller mus, scrollar sidan som vanligt, även när det börjar på
-                    // kalendern.
-                    .gesture(MonthSwipe { translation, velocity in
-                        if let step = WideLayout.monthSwipeStep(translation: translation, velocity: velocity) {
-                            page(to: month.offset + step, in: range)
-                        }
-                    })
+                // Gesten sitter på en behållare som står kvar när månaden byts, och inte på månaden som glider ut. Då
+                // finns det bara en gest, och ett nytt svep under övergången bläddrar från den månad som visas nu.
+                ZStack {
+                    grid(month)
+                        .id(month.offset)
+                        .transition(reduceMotion ? .opacity : .push(from: edge))
+                }
+                // Hela ytan tar emot svepet, även mellan cellerna.
+                .contentShape(Rectangle())
+                // Ett svep i sidled, även med två fingrar på en styrplatta, bläddrar. Ett drag uppåt eller nedåt, och
+                // lodrät scrollning med styrplatta eller mus, scrollar sidan som vanligt, även när det börjar på
+                // kalendern.
+                .gesture(MonthSwipe { translation, velocity in
+                    if let step = WideLayout.monthSwipeStep(translation: translation, velocity: velocity) {
+                        page(by: step, in: range)
+                    }
+                })
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -540,6 +546,11 @@ private struct WideCalendar: View {
         .accessibilityLabel(label)
     }
 
+    /// Bläddrar `step` månader från den månad som visas nu.
+    private func page(by step: Int, in range: ClosedRange<Int>) {
+        page(to: min(max(offset, range.lowerBound), range.upperBound) + step, in: range)
+    }
+
     /// Visar månaden `target` månader efter innevarande, om den finns. Den kommer in från höger framåt och från vänster
     /// bakåt.
     private func page(to target: Int, in range: ClosedRange<Int>) {
@@ -571,8 +582,6 @@ private struct WideCalendar: View {
                 }
             }
         }
-        // Hela ytan tar emot svepet, även mellan cellerna.
-        .contentShape(Rectangle())
     }
 
     /// De närmaste dagarna efter nästa tömning, med datumet och kärlen under varandra, så att inget klipps.

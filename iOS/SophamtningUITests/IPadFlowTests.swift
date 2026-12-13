@@ -132,6 +132,35 @@ final class IPadFlowTests: XCTestCase {
         XCTAssertEqual(heading.label, shown, "Månaden ska finnas kvar efter Hela schemat och vändningen")
     }
 
+    /// Ett svep i sidled över kalendern bläddrar en månad åt det hållet.
+    func testSvepISidledBladdrarManad() {
+        let start = app.buttons["Gata och husnummer"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "Hittar inte Gata och husnummer")
+        start.tap()
+        let field = app.textFields["Gata och husnummer"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("testgatan 1")
+        let hit = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Testgatan 1")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 10), "Sökningen ska ge träffar")
+        hit.tap()
+        XCTAssertTrue(app.navigationBars["Hemma"].waitForExistence(timeout: 10))
+
+        let heading = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[A-ZÅÄÖ][a-zåäö]+, [0-9]{4}$")).firstMatch
+        scrollTo(app.buttons["Nästa månad"])
+        let first = heading.label
+        // Mitt i rutnätet, en bit under rubriken.
+        func swipe(_ dx: CGFloat) {
+            let grid = heading.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 300, dy: 160))
+            grid.press(forDuration: 0.05, thenDragTo: grid.withOffset(CGVector(dx: dx, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+            sleep(1)
+        }
+        swipe(-300)
+        XCTAssertNotEqual(heading.label, first, "Ett svep åt vänster ska visa nästa månad")
+        swipe(300)
+        XCTAssertEqual(heading.label, first, "Ett svep åt höger ska visa föregående månad")
+    }
+
     /// Scrollar den stora vyn tills elementet går att trycka på.
     private func scrollTo(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "Hittar inte \(element)")
