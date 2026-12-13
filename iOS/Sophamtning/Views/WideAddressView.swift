@@ -478,8 +478,9 @@ private struct WideCalendar: View {
                 grid(month)
                     .id(month.offset)
                     .transition(reduceMotion ? .opacity : .push(from: edge))
-                    // Ett svep i sidled bläddrar. Ett drag uppåt eller nedåt, och scrollning med styrplatta eller mus,
-                    // scrollar sidan som vanligt, även när det börjar på kalendern.
+                    // Ett svep i sidled, även med två fingrar på en styrplatta, bläddrar. Ett drag uppåt eller nedåt, och
+                    // lodrät scrollning med styrplatta eller mus, scrollar sidan som vanligt, även när det börjar på
+                    // kalendern.
                     .gesture(MonthSwipe { translation, velocity in
                         if let step = WideLayout.monthSwipeStep(translation: translation, velocity: velocity) {
                             page(to: month.offset + step, in: range)
@@ -613,7 +614,9 @@ private struct WideCalendar: View {
 /// Svepet i sidled över kalendern. En UIKit-gest, eftersom en `DragGesture` i en `ScrollView` tar rörelsen från
 /// scrollvyn, även som `simultaneousGesture`, så att sidan inte går att scrolla när draget börjar på kalendern. Den här
 /// börjar bara när rörelsen är tydligt vågrät (`WideLayout.monthSwipeBegins`), och scrollvyn får alltid sin rörelse.
-/// Scrollning med styrplatta och mus går direkt till scrollvyn.
+/// Ett tvåfingersvep i sidled på en styrplatta bläddrar också, som i Kalender. Lodrät scrollning med styrplatta och
+/// mushjul går till scrollvyn: styrplattans lodräta rörelse får gesten att misslyckas, och mushjulet (`.discrete`) tas
+/// inte emot alls.
 private struct MonthSwipe: UIGestureRecognizerRepresentable {
     let onEnd: (CGSize, CGSize) -> Void
 
@@ -625,6 +628,8 @@ private struct MonthSwipe: UIGestureRecognizerRepresentable {
         let pan = UIPanGestureRecognizer()
         pan.delegate = context.coordinator
         pan.maximumNumberOfTouches = 1
+        // Styrplattans scroll kommer som en kontinuerlig rörelse utan beröring.
+        pan.allowedScrollTypesMask = .continuous
         return pan
     }
 
