@@ -23,6 +23,8 @@ struct WideAddressView: View {
     @State private var confirmingRemoval = false
     /// Liggande: true. Marginalen är 40 pt liggande och 32 pt stående.
     @State private var landscape = true
+    /// Vyns bredd. Sektionerna står i två kolumner bara när båda får plats, se `twoColumnWidth`.
+    @State private var width: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -40,6 +42,7 @@ struct WideAddressView: View {
         // Vyn har inga egna textfält. Tangentbordet för ett ark ändrar inte marginalen eller layouten bakom arket.
         .ignoresSafeArea(.keyboard)
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { landscape = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Systemets fält: adressens namn som stor rubrik och ···, som i adressvyn.
         .navigationTitle(address?.displayName ?? "")
         .navigationBarTitleDisplayMode(.large)
@@ -51,6 +54,9 @@ struct WideAddressView: View {
     }
 
     private var margin: CGFloat { landscape ? 40 : 32 }
+    /// Minsta bredd för innehållet med två kolumner. Smalare, som stående med sidopanelen framme, blir kärlens datum
+    /// för trånga och bryts mitt i ordet, så sektionerna står under varandra.
+    private static let twoColumnWidth: CGFloat = 720
     private static let spacing: CGFloat = 24
 
     // MARK: Innehåll
@@ -178,12 +184,12 @@ struct WideAddressView: View {
     // MARK: Sektionerna
 
     /// Kärlen och kalenderlänken till vänster, påminnelser och hushåll till höger. Har bara en sida något står den ensam i
-    /// full bredd, och vid de största textstorlekarna står allt under varandra.
+    /// full bredd, och vid de största textstorlekarna eller i en smal vy står allt under varandra.
     @ViewBuilder
     private func sections(_ detail: AddressDetail) -> some View {
         let leading = detail.mode == .schedule || detail.calendarLink != nil
         let trailing = detail.showsReminders || (model.household.role != .none && model.household.status != .removed)
-        if typeSize.isAccessibilitySize || !(leading && trailing) {
+        if typeSize.isAccessibilitySize || !(leading && trailing) || width - 2 * margin < Self.twoColumnWidth {
             VStack(alignment: .leading, spacing: 0) {
                 leadingSections(detail)
                 trailingSections(detail)
@@ -337,13 +343,17 @@ private struct WideHero: View {
 
 /// Väggkalendern för fem veckor i samma stil som Kalender i iOS: veckodagarna överst och en cell per dag. Hämtningsdagar
 /// har en ljus bakgrund och en liten chip per fraktion. En rad är lika hög som den högsta cellen, så att alla kärl syns.
-/// Vid de största textstorlekarna blir den en lista med hämtningsdagarna.
+/// Vid de största textstorlekarna, och när cellerna blir för smala för kärlens namn, blir den en lista med hämtningsdagarna.
 private struct WideCalendar: View {
     let month: WideLayout.CalendarMonth
     let heading: WideLayout.CalendarHeading
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Kalenderns bredd innanför kanten. Under `gridWidth` ryms inte ett kärls namn i en cell utan att krympas.
+    @State private var width: CGFloat = .infinity
 
     private static let cellSpacing: CGFloat = 4
+    /// Sju celler på minst 88 pt, som rymmer en chip med ikon och namn i full storlek, och mellanrummen.
+    private static let gridWidth: CGFloat = 7 * 88 + 6 * cellSpacing
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -358,12 +368,14 @@ private struct WideCalendar: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            if typeSize.isAccessibilitySize {
+            if typeSize.isAccessibilitySize || width < Self.gridWidth {
                 list
             } else {
                 grid
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .padding(EdgeInsets(top: 18, leading: 16, bottom: 12, trailing: 16))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
