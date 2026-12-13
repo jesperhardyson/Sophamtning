@@ -12,6 +12,8 @@ struct WideAddressView: View {
     let flow: HomeSheetFlow
     /// Huvudadressen, som kortet "Vill du bli påmind?", Live Activity och huvudkortets meddelanden gäller.
     let primary: HomeContent.Entry
+    /// Läget som ska finnas kvar när vyn byggs om vid rotation: månaden, Hela schemat och scrollningen.
+    let memory: WideDetailMemory
     /// Öppnar en länk från ett meddelande i appens webbvy.
     let onOpenLink: (WebLink) -> Void
     /// Öppnar sökningen, för en adress som källan inte längre känner igen.
@@ -26,6 +28,7 @@ struct WideAddressView: View {
     @State private var landscape = true
     /// Vyns bredd. Sektionerna står i två kolumner bara när båda får plats, se `twoColumnWidth`.
     @State private var width: CGFloat = 0
+    @State private var position = ScrollPosition(edge: .top)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -50,6 +53,11 @@ struct WideAddressView: View {
         .toolbar { if let address { ToolbarItem(placement: .primaryAction) { moreMenu(address) } } }
         .task { sources = await model.sourceList() }
         .inAppBrowser(item: $link)
+        .navigationDestination(for: WideRoute.self) { route in
+            switch route {
+            case .fullSchedule: FullScheduleView(model: model, key: key, onSearchAgain: onSearchAgain)
+            }
+        }
         .renameAddressAlert(isPresented: $renaming, name: $newName) { rename() }
         .removeAddressConfirmation(isPresented: $confirmingRemoval) { remove() }
     }
@@ -120,6 +128,12 @@ struct WideAddressView: View {
             .padding(.bottom, 40)
         }
         .refreshable { await model.refreshAll(manual: true) }
+        // Byggs vyn om vid rotation står sidan kvar ungefär där den var.
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in memory.scrollOffsets[key] = y }
+        .onAppear {
+            if let y = memory.scrollOffsets[key] { position.scrollTo(y: y) }
+        }
         .hardTopEdgeWhenScrolled()
     }
 
@@ -201,8 +215,8 @@ struct WideAddressView: View {
             MessageCard(style: .warning, icon: "exclamationmark.triangle", title: "Varning från källan", message: warning)
                 .padding(.top, 12)
         }
-        // En ny vald adress har en egen vy (`.id` i WideHomeView), och börjar alltså på innevarande månad.
-        WideCalendar(schedule: model.schedule(for: key), now: model.currentDate, detail: detail)
+        // Månaden sparas per adress i `memory`, och en annan vald adress börjar på innevarande månad.
+        WideCalendar(schedule: model.schedule(for: key), now: model.currentDate, detail: detail, offset: memory.monthOffset(for: key))
             .padding(.top, Self.spacing)
         if detail.hasFullSchedule {
             fullScheduleLink
@@ -219,9 +233,7 @@ struct WideAddressView: View {
     }
 
     private var fullScheduleLink: some View {
-        NavigationLink {
-            FullScheduleView(model: model, key: key, onSearchAgain: onSearchAgain)
-        } label: {
+        NavigationLink(value: WideRoute.fullSchedule) {
             HStack(spacing: 4) {
                 Text("Hela schemat")
                 Image(systemName: "chevron.right")
@@ -415,8 +427,8 @@ private struct WideCalendar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Kalenderns bredd innanför kanten. Under `gridWidth` ryms inte ett kärls namn i en cell utan att krympas.
     @State private var width: CGFloat = .infinity
-    /// Antal månader efter innevarande månad.
-    @State private var offset = 0
+    /// Antal månader efter innevarande månad. Sparas utanför vyn, så att månaden finns kvar vid rotation.
+    @Binding var offset: Int
     /// Hållet som den nya månaden kommer in från.
     @State private var edge: Edge = .trailing
 

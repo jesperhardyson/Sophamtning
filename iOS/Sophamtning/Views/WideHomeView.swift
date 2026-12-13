@@ -22,6 +22,8 @@ struct WideHomeView: View {
     @State private var openRow: AddressKey?
     /// En länk från ett meddelande, som visas i appens webbvy.
     @State private var messageLink: WebLink?
+    /// Den stora vyns läge för den valda adressen, som finns kvar när det delade fönstret byggs om vid rotation.
+    @State private var detailMemory = WideDetailMemory()
 
     /// `restoresSelection` är falskt vid start, och då väljs huvudadressen. Annars återställs valet från scenen.
     init(model: AppModel, entrance: StartEntrance, onEntranceFinished: @escaping () -> Void, storedSelection: Binding<String>, restoresSelection: Bool) {
@@ -69,8 +71,10 @@ struct WideHomeView: View {
         .onChange(of: model.addresses) { _, addresses in
             selection = WideLayout.validSelection(selection, addresses: addresses)
         }
-        .onChange(of: selection, initial: true) { _, key in
+        .onChange(of: selection, initial: true) { old, key in
             storedSelection = key.map(WideLayout.storageID(for:)) ?? ""
+            // Adressen som lämnas börjar överst och på innevarande månad nästa gång den väljs.
+            if let old, old != key { detailMemory.forget(old) }
         }
         .onChange(of: scenePhase) { openRow = nil }
         .task(id: entrance.begin) {
@@ -175,7 +179,9 @@ struct WideHomeView: View {
     @ViewBuilder
     private func detail(primary: HomeContent.Entry) -> some View {
         if let key = selection, model.addresses.contains(where: { $0.key == key }) {
-            NavigationStack {
+            // Vägen sparas utanför vyn. Vid rotation byter sidopanelen stil, och då byggs det delade fönstret om, men ett
+            // öppet Hela schemat står kvar.
+            NavigationStack(path: detailMemory.path(for: key)) {
                 selectedAddress(key, primary: primary)
             }
             // En ny vald adress börjar överst, utan något läge från den förra.
@@ -194,9 +200,43 @@ struct WideHomeView: View {
             key: key,
             flow: flow,
             primary: primary,
+            memory: detailMemory,
             onOpenLink: { messageLink = $0 },
             onSearchAgain: { flow.searchAgain(key, addresses: model.addresses) }
         )
+    }
+}
+
+// MARK: Den stora vyns läge
+
+/// Vart den stora vyn har navigerats.
+enum WideRoute: Hashable {
+    case fullSchedule
+}
+
+/// Den stora vyns läge per adress: öppna vyer (Hela schemat), den visade månaden och hur långt sidan är scrollad. Vid
+/// rotation byter sidopanelen stil (`SidebarSplitStyle`), och då byggs det delade fönstret och den stora vyn om. Läget
+/// sparas därför här, utanför vyn, och läses när vyn byggs igen. Läget för en adress glöms när en annan adress väljs.
+@Observable
+@MainActor
+final class WideDetailMemory {
+    var paths: [AddressKey: [WideRoute]] = [:]
+    var monthOffsets: [AddressKey: Int] = [:]
+    /// Sidans `contentOffset.y`. Ändras under scrollning, men läses bara när vyn byggs, så inget ritas om.
+    @ObservationIgnored var scrollOffsets: [AddressKey: CGFloat] = [:]
+
+    func path(for key: AddressKey) -> Binding<[WideRoute]> {
+        Binding { self.paths[key] ?? [] } set: { self.paths[key] = $0 }
+    }
+
+    func monthOffset(for key: AddressKey) -> Binding<Int> {
+        Binding { self.monthOffsets[key] ?? 0 } set: { self.monthOffsets[key] = $0 }
+    }
+
+    func forget(_ key: AddressKey) {
+        paths[key] = nil
+        monthOffsets[key] = nil
+        scrollOffsets[key] = nil
     }
 }
 

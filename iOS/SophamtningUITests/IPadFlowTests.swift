@@ -83,4 +83,59 @@ final class IPadFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Testgatan 1")).firstMatch.tap()
         XCTAssertFalse(sidebarShown(), "Ett val av adressen ska fälla in sidopanelen")
     }
+
+    /// Vid rotation byter sidopanelen stil, och det delade fönstret byggs om. Den visade månaden, ett öppet Hela schemat
+    /// och den valda adressen finns kvar efter vändningen.
+    func testRotationBehallerManadOchHelaSchemat() {
+        let start = app.buttons["Gata och husnummer"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "Hittar inte Gata och husnummer")
+        start.tap()
+        let field = app.textFields["Gata och husnummer"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("testgatan 1")
+        let hit = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Testgatan 1")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 10), "Sökningen ska ge träffar")
+        hit.tap()
+        XCTAssertTrue(app.navigationBars["Hemma"].waitForExistence(timeout: 10))
+
+        // Kalenderns rubrik, till exempel "December, 2026".
+        let heading = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[A-ZÅÄÖ][a-zåäö]+, [0-9]{4}$")).firstMatch
+        let next = app.buttons["Nästa månad"]
+        scrollTo(next)
+        let current = heading.label
+        next.tap()
+        let later = NSPredicate(format: "label != %@", current)
+        expectation(for: later, evaluatedWith: heading)
+        waitForExpectations(timeout: 5)
+        let shown = heading.label
+
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        scrollTo(heading)
+        XCTAssertEqual(heading.label, shown, "Månaden ska finnas kvar efter vändningen")
+        XCTAssertTrue(app.navigationBars["Hemma"].exists, "Den valda adressen ska finnas kvar")
+
+        // Hela schemat står öppet över vändningen.
+        let full = app.buttons["Hela schemat"]
+        scrollTo(full)
+        full.tap()
+        XCTAssertTrue(app.navigationBars["Hela schemat"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        XCTAssertTrue(app.navigationBars["Hela schemat"].exists, "Hela schemat ska vara öppet efter vändningen")
+
+        // Tillbaka till adressen, med samma månad.
+        app.navigationBars["Hela schemat"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Hemma"].waitForExistence(timeout: 5))
+        scrollTo(heading)
+        XCTAssertEqual(heading.label, shown, "Månaden ska finnas kvar efter Hela schemat och vändningen")
+    }
+
+    /// Scrollar den stora vyn tills elementet går att trycka på.
+    private func scrollTo(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "Hittar inte \(element)")
+        for _ in 0..<6 where !element.isHittable { app.swipeUp() }
+        for _ in 0..<6 where !element.isHittable { app.swipeDown() }
+    }
 }
