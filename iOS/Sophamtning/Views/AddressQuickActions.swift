@@ -24,7 +24,7 @@ extension View {
             Button("Ta bort", role: .destructive, action: onRemove)
             Button("Avbryt", role: .cancel) {}
         } message: {
-            Text("Adressen, det sparade schemat och dess påminnelser tas bort från telefonen.")
+            Text("Adressen, det sparade schemat och dess påminnelser tas bort från enheten.")
         }
     }
 }

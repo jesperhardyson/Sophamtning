@@ -82,7 +82,7 @@ private func answer(_ schedule: CachedSchedule?, placedOut: Set<PlacedOut> = [],
     #expect(SiriAnswers.nextPickup(.none, schedule: nil, placedOut: [], now: now).text == "Du har inte sparat någon adress i Sophämtning än.")
     #expect(SiriAnswers.nextPickup(.removed, schedule: nil, placedOut: [], now: now).text == "Den adressen är inte sparad i Sophämtning längre.")
     #expect(SiriAnswers.nextPickup(.none, schedule: nil, placedOut: [], now: now).card == nil)
-    #expect(SiriAnswers.unreadable == "Sophämtning kan inte läsa schemat just nu. Lås upp telefonen och försök igen.")
+    #expect(SiriAnswers.unreadable == "Sophämtning kan inte läsa schemat just nu. Lås upp enheten och försök igen.")
 }
 
 @Test func ställUtKärlen() {

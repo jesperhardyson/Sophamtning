@@ -412,7 +412,7 @@ struct HomeEmptyIntro: View {
             .padding(.top, 24)
             .cardEntrance(shown: !entrance.hidesCards, index: 2)
             Label {
-                Text("Adressen sparas bara i din telefon.")
+                Text("Adressen sparas bara på din enhet.")
                     .font(.ui(15, weight: .bold, relativeTo: .subheadline))
             } icon: {
                 Image(systemName: "checkmark.shield")

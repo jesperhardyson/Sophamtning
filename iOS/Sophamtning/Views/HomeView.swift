@@ -165,8 +165,8 @@ struct HomeView: View {
                 icon: "externaldrive.badge.xmark",
                 title: "Inget har raderats",
                 message: corrupt
-                    ? "Filen på telefonen är skadad. Försök igen. Fungerar det inte kan du börja om."
-                    : "Lås upp telefonen och försök igen. Är den upplåst kan filen vara skyddad en kort stund efter en omstart."
+                    ? "Filen på enheten är skadad. Försök igen. Fungerar det inte kan du börja om."
+                    : "Lås upp enheten och försök igen. Är den upplåst kan filen vara skyddad en kort stund efter en omstart."
             )
             Button { model.retryStorage() } label: { PrimaryButtonLabel(title: "Försök igen") }
                 .buttonStyle(.pressable)
@@ -187,8 +187,8 @@ struct HomeView: View {
             Button("Avbryt", role: .cancel) {}
         } message: {
             Text(addresses
-                ? "Dina sparade adresser tas bort från appen och appens väntande påminnelser avbryts. Den skadade filen sparas åt sidan på telefonen. Därefter kan du lägga till adresser igen."
-                : "Påminnelsetid och Live Activity återställs till standard (kl. 18:00, Live Activity av). Dina adresser behålls. Den skadade filen sparas åt sidan på telefonen.")
+                ? "Dina sparade adresser tas bort från appen och appens väntande påminnelser avbryts. Den skadade filen sparas åt sidan på enheten. Därefter kan du lägga till adresser igen."
+                : "Påminnelsetid och Live Activity återställs till standard (kl. 18:00, Live Activity av). Dina adresser behålls. Den skadade filen sparas åt sidan på enheten.")
         }
     }
 
