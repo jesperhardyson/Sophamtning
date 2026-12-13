@@ -144130,12 +144130,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "f22sEQ",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "T2imV",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -144189,12 +144191,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "DtpIc",
-                                  "type": "ref",
-                                  "ref": "Qc4qi",
+                                  "type": "icon",
+                                  "id": "E7yBwu",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "cup-soda",
+                                  "library": "lucide",
+                                  "fill": "$frac-plast"
                                 },
                                 {
                                   "type": "text",
@@ -144248,12 +144252,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "X8pvV6",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "XzS8T",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -144275,12 +144281,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "lSbAJ",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "snEKk",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -144334,12 +144342,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "JuymL",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "sTGAV",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -144517,12 +144527,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "t7B2sx",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "YQHFV",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -144576,12 +144588,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "b3awF5",
-                                  "type": "ref",
-                                  "ref": "Qc4qi",
+                                  "type": "icon",
+                                  "id": "P6P45",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "cup-soda",
+                                  "library": "lucide",
+                                  "fill": "$frac-plast"
                                 },
                                 {
                                   "type": "text",
@@ -144635,12 +144649,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "h5A5Fa",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "N1Jo0a",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -144662,12 +144678,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "rup3j",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "Azjfc",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -144721,12 +144739,14 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "WLL0S",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "jPs14",
                                   "name": "Ikon",
-                                  "width": 20,
-                                  "height": 20
+                                  "width": 18,
+                                  "height": 18,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -145028,12 +145048,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "q36yN7",
-                              "type": "ref",
-                              "ref": "vPeSE",
+                              "type": "icon",
+                              "id": "BQF73",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "trash-2",
+                              "library": "lucide",
+                              "fill": "$frac-rest"
                             },
                             {
                               "type": "text",
@@ -145055,12 +145077,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "C9y3h",
-                              "type": "ref",
-                              "ref": "F5iQxg",
+                              "type": "icon",
+                              "id": "GL8Bv",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "apple",
+                              "library": "lucide",
+                              "fill": "$frac-mat"
                             },
                             {
                               "type": "text",
@@ -145199,12 +145223,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "KLYSr",
-                              "type": "ref",
-                              "ref": "Qc4qi",
+                              "type": "icon",
+                              "id": "KbDk8",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "cup-soda",
+                              "library": "lucide",
+                              "fill": "$frac-plast"
                             },
                             {
                               "type": "text",
@@ -145343,12 +145369,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "qcVjE",
-                              "type": "ref",
-                              "ref": "o5jApD",
+                              "type": "icon",
+                              "id": "VBrYH",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "package",
+                              "library": "lucide",
+                              "fill": "$frac-papper"
                             },
                             {
                               "type": "text",
@@ -145370,12 +145398,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "kiILP",
-                              "type": "ref",
-                              "ref": "fO6n0",
+                              "type": "icon",
+                              "id": "HX5vv",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "wine",
+                              "library": "lucide",
+                              "fill": "$frac-glas"
                             },
                             {
                               "type": "text",
@@ -146184,23 +146214,25 @@
                               "id": "CG3a9",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "jd7C5",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "d3eYu",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -146219,23 +146251,25 @@
                               "id": "Fnp9h",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "eH4HH",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "RVCBt",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -146326,23 +146360,25 @@
                               "id": "Aknfx",
                               "name": "Papper",
                               "fill": "$frac-papper-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "S4fP7w",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "JwyCR",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -146490,23 +146526,25 @@
                               "id": "JvR6i",
                               "name": "Plast",
                               "fill": "$frac-plast-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "x6k9V6",
-                                  "type": "ref",
-                                  "ref": "Qc4qi",
+                                  "type": "icon",
+                                  "id": "LroGR",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "cup-soda",
+                                  "library": "lucide",
+                                  "fill": "$frac-plast"
                                 },
                                 {
                                   "type": "text",
@@ -146597,23 +146635,25 @@
                               "id": "JiUeJ",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "Ujba2",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "MvrzO",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -146632,23 +146672,25 @@
                               "id": "a9zkrg",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "NbqeS",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "oRBfD",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -146820,23 +146862,25 @@
                               "id": "t48F2X",
                               "name": "Papper",
                               "fill": "$frac-papper-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "r3zQ7",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "zgBb9",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -146960,23 +147004,25 @@
                               "id": "KCWfX",
                               "name": "Glas",
                               "fill": "$frac-glas-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "dQmKo",
-                                  "type": "ref",
-                                  "ref": "fO6n0",
+                                  "type": "icon",
+                                  "id": "P2BEIs",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "wine",
+                                  "library": "lucide",
+                                  "fill": "$frac-glas"
                                 },
                                 {
                                   "type": "text",
@@ -146995,23 +147041,25 @@
                               "id": "WFVCO",
                               "name": "Metall",
                               "fill": "$frac-metall-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "VTcfp",
-                                  "type": "ref",
-                                  "ref": "jovKE",
+                                  "type": "icon",
+                                  "id": "aL2mS",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "cylinder",
+                                  "library": "lucide",
+                                  "fill": "$frac-metall"
                                 },
                                 {
                                   "type": "text",
@@ -147126,23 +147174,25 @@
                               "id": "KLYxt",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "C0ohX",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "f4fxk",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -147161,23 +147211,25 @@
                               "id": "GtVFS",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "qTRhG",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "v52ns",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -148278,12 +148330,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "mlfqX",
-                              "type": "ref",
-                              "ref": "vPeSE",
+                              "type": "icon",
+                              "id": "EVAyg",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "trash-2",
+                              "library": "lucide",
+                              "fill": "$frac-rest"
                             },
                             {
                               "type": "text",
@@ -148305,12 +148359,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "KpItk",
-                              "type": "ref",
-                              "ref": "F5iQxg",
+                              "type": "icon",
+                              "id": "lU9Vx",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "apple",
+                              "library": "lucide",
+                              "fill": "$frac-mat"
                             },
                             {
                               "type": "text",
@@ -148449,12 +148505,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "Dtui3",
-                              "type": "ref",
-                              "ref": "Qc4qi",
+                              "type": "icon",
+                              "id": "BjC7Q",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "cup-soda",
+                              "library": "lucide",
+                              "fill": "$frac-plast"
                             },
                             {
                               "type": "text",
@@ -148593,12 +148651,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "cS6bb",
-                              "type": "ref",
-                              "ref": "o5jApD",
+                              "type": "icon",
+                              "id": "pKzB8",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "package",
+                              "library": "lucide",
+                              "fill": "$frac-papper"
                             },
                             {
                               "type": "text",
@@ -148620,12 +148680,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "lHmNv",
-                              "type": "ref",
-                              "ref": "fO6n0",
+                              "type": "icon",
+                              "id": "m9uxJD",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "wine",
+                              "library": "lucide",
+                              "fill": "$frac-glas"
                             },
                             {
                               "type": "text",
@@ -149483,23 +149545,25 @@
                               "id": "xPnKx",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "NVufP",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "aSt1W",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -149518,23 +149582,25 @@
                               "id": "D5TWy",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "zSdZi",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "oW5l2",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -149625,23 +149691,25 @@
                               "id": "kStBC",
                               "name": "Papper",
                               "fill": "$frac-papper-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "hQv8P",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "Wd4sa",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -149789,23 +149857,25 @@
                               "id": "UOkCH",
                               "name": "Plast",
                               "fill": "$frac-plast-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "fyk11",
-                                  "type": "ref",
-                                  "ref": "Qc4qi",
+                                  "type": "icon",
+                                  "id": "S3sx3j",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "cup-soda",
+                                  "library": "lucide",
+                                  "fill": "$frac-plast"
                                 },
                                 {
                                   "type": "text",
@@ -149896,23 +149966,25 @@
                               "id": "T9WfDP",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "cY0BP",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "Jioue",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -149931,23 +150003,25 @@
                               "id": "oitAU",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "u2E6t",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "e7ZYa",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -150119,23 +150193,25 @@
                               "id": "E2OGhI",
                               "name": "Papper",
                               "fill": "$frac-papper-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "D00Af",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "Xe63f",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -150259,23 +150335,25 @@
                               "id": "JZm98",
                               "name": "Glas",
                               "fill": "$frac-glas-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "bqvVq",
-                                  "type": "ref",
-                                  "ref": "fO6n0",
+                                  "type": "icon",
+                                  "id": "m6tBph",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "wine",
+                                  "library": "lucide",
+                                  "fill": "$frac-glas"
                                 },
                                 {
                                   "type": "text",
@@ -150294,23 +150372,25 @@
                               "id": "sgPkU",
                               "name": "Metall",
                               "fill": "$frac-metall-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "IT53w",
-                                  "type": "ref",
-                                  "ref": "jovKE",
+                                  "type": "icon",
+                                  "id": "B2MvWK",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "cylinder",
+                                  "library": "lucide",
+                                  "fill": "$frac-metall"
                                 },
                                 {
                                   "type": "text",
@@ -150425,23 +150505,25 @@
                               "id": "seSyg",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "dmXDQ",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "Kg186",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -150460,23 +150542,25 @@
                               "id": "suuX6",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "qSfcH",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "d07EO",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -151568,12 +151652,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "gwcZD",
-                              "type": "ref",
-                              "ref": "vPeSE",
+                              "type": "icon",
+                              "id": "gH8dP",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "trash-2",
+                              "library": "lucide",
+                              "fill": "$frac-rest"
                             },
                             {
                               "type": "text",
@@ -151595,12 +151681,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "Pq4Ph",
-                              "type": "ref",
-                              "ref": "F5iQxg",
+                              "type": "icon",
+                              "id": "XgqFs",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "apple",
+                              "library": "lucide",
+                              "fill": "$frac-mat"
                             },
                             {
                               "type": "text",
@@ -151739,12 +151827,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "fS7zO",
-                              "type": "ref",
-                              "ref": "Qc4qi",
+                              "type": "icon",
+                              "id": "D3500",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "cup-soda",
+                              "library": "lucide",
+                              "fill": "$frac-plast"
                             },
                             {
                               "type": "text",
@@ -151883,12 +151973,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "b7OJY2",
-                              "type": "ref",
-                              "ref": "o5jApD",
+                              "type": "icon",
+                              "id": "VlY35",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "package",
+                              "library": "lucide",
+                              "fill": "$frac-papper"
                             },
                             {
                               "type": "text",
@@ -151910,12 +152002,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "cDgXm",
-                              "type": "ref",
-                              "ref": "fO6n0",
+                              "type": "icon",
+                              "id": "ed3sy",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "wine",
+                              "library": "lucide",
+                              "fill": "$frac-glas"
                             },
                             {
                               "type": "text",
@@ -152724,23 +152818,25 @@
                               "id": "G9gk7q",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "iKVc9",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "cCwqV",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -152759,23 +152855,25 @@
                               "id": "mWZEG",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "zv3dd",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "k0ZgTx",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -152866,23 +152964,25 @@
                               "id": "KA42P",
                               "name": "Papper",
                               "fill": "$frac-papper-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "Z0mSSs",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "TACWi",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -153030,23 +153130,25 @@
                               "id": "RTg9v",
                               "name": "Plast",
                               "fill": "$frac-plast-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "ipdgf",
-                                  "type": "ref",
-                                  "ref": "Qc4qi",
+                                  "type": "icon",
+                                  "id": "ObnSG",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "cup-soda",
+                                  "library": "lucide",
+                                  "fill": "$frac-plast"
                                 },
                                 {
                                   "type": "text",
@@ -153137,23 +153239,25 @@
                               "id": "ahdWY",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "UCBlp",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "ECtVV",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -153172,23 +153276,25 @@
                               "id": "Y86Oap",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "R6zxl",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "zuXtV",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -153360,23 +153466,25 @@
                               "id": "Dz6ov",
                               "name": "Papper",
                               "fill": "$frac-papper-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "RTNXT",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "z8JOJ",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -153500,23 +153608,25 @@
                               "id": "JRfKj",
                               "name": "Glas",
                               "fill": "$frac-glas-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "NhdrR",
-                                  "type": "ref",
-                                  "ref": "fO6n0",
+                                  "type": "icon",
+                                  "id": "H1fj2M",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "wine",
+                                  "library": "lucide",
+                                  "fill": "$frac-glas"
                                 },
                                 {
                                   "type": "text",
@@ -153535,23 +153645,25 @@
                               "id": "N4bg5o",
                               "name": "Metall",
                               "fill": "$frac-metall-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "Q4nGO",
-                                  "type": "ref",
-                                  "ref": "jovKE",
+                                  "type": "icon",
+                                  "id": "xsfpw",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "cylinder",
+                                  "library": "lucide",
+                                  "fill": "$frac-metall"
                                 },
                                 {
                                   "type": "text",
@@ -153666,23 +153778,25 @@
                               "id": "Xd0HF",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "xwIL7",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "Qe0Yo",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -153701,23 +153815,25 @@
                               "id": "DVtr6",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "NGSJ0",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "T7Wiq",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -154715,12 +154831,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "Fxs7R",
-                              "type": "ref",
-                              "ref": "vPeSE",
+                              "type": "icon",
+                              "id": "sZMq3",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "trash-2",
+                              "library": "lucide",
+                              "fill": "$frac-rest"
                             },
                             {
                               "type": "text",
@@ -154742,12 +154860,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "D4q5m",
-                              "type": "ref",
-                              "ref": "F5iQxg",
+                              "type": "icon",
+                              "id": "b6zhB",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "apple",
+                              "library": "lucide",
+                              "fill": "$frac-mat"
                             },
                             {
                               "type": "text",
@@ -154886,12 +155006,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "AUzUs",
-                              "type": "ref",
-                              "ref": "Qc4qi",
+                              "type": "icon",
+                              "id": "g8WiN",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "cup-soda",
+                              "library": "lucide",
+                              "fill": "$frac-plast"
                             },
                             {
                               "type": "text",
@@ -155030,12 +155152,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "TmZw7",
-                              "type": "ref",
-                              "ref": "o5jApD",
+                              "type": "icon",
+                              "id": "JgF9Y",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "package",
+                              "library": "lucide",
+                              "fill": "$frac-papper"
                             },
                             {
                               "type": "text",
@@ -155057,12 +155181,14 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "r9zv8g",
-                              "type": "ref",
-                              "ref": "fO6n0",
+                              "type": "icon",
+                              "id": "q7f90",
                               "name": "Ikon",
-                              "width": 22,
-                              "height": 22
+                              "width": 18,
+                              "height": 18,
+                              "icon": "wine",
+                              "library": "lucide",
+                              "fill": "$frac-glas"
                             },
                             {
                               "type": "text",
@@ -155871,23 +155997,25 @@
                               "id": "m9xQu",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "pW6OQ",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "uNTZ7",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -155906,23 +156034,25 @@
                               "id": "aNKZa",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "Dp4Ai",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "UREBc",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -156013,23 +156143,25 @@
                               "id": "B1dG9",
                               "name": "Papper",
                               "fill": "$frac-papper-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "bpYnR",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "mt0B4",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -156177,23 +156309,25 @@
                               "id": "hEx6U",
                               "name": "Plast",
                               "fill": "$frac-plast-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "L7sXHz",
-                                  "type": "ref",
-                                  "ref": "Qc4qi",
+                                  "type": "icon",
+                                  "id": "xRXcS",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "cup-soda",
+                                  "library": "lucide",
+                                  "fill": "$frac-plast"
                                 },
                                 {
                                   "type": "text",
@@ -156284,23 +156418,25 @@
                               "id": "cmu6R",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "GiN9h",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "YRHuB",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -156319,23 +156455,25 @@
                               "id": "h8ayM0",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "eGxZn",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "ZxKpS",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
@@ -156507,23 +156645,25 @@
                               "id": "PCEJo",
                               "name": "Papper",
                               "fill": "$frac-papper-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "t72UX5",
-                                  "type": "ref",
-                                  "ref": "o5jApD",
+                                  "type": "icon",
+                                  "id": "p9MA0",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "package",
+                                  "library": "lucide",
+                                  "fill": "$frac-papper"
                                 },
                                 {
                                   "type": "text",
@@ -156647,23 +156787,25 @@
                               "id": "Fc4qe",
                               "name": "Glas",
                               "fill": "$frac-glas-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "q71xwH",
-                                  "type": "ref",
-                                  "ref": "fO6n0",
+                                  "type": "icon",
+                                  "id": "FTtO6",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "wine",
+                                  "library": "lucide",
+                                  "fill": "$frac-glas"
                                 },
                                 {
                                   "type": "text",
@@ -156682,23 +156824,25 @@
                               "id": "z65f2",
                               "name": "Metall",
                               "fill": "$frac-metall-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "oluHA",
-                                  "type": "ref",
-                                  "ref": "jovKE",
+                                  "type": "icon",
+                                  "id": "ttr1U",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "cylinder",
+                                  "library": "lucide",
+                                  "fill": "$frac-metall"
                                 },
                                 {
                                   "type": "text",
@@ -156813,23 +156957,25 @@
                               "id": "nSblN",
                               "name": "Rest",
                               "fill": "$frac-rest-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "X1YqZ",
-                                  "type": "ref",
-                                  "ref": "vPeSE",
+                                  "type": "icon",
+                                  "id": "DxAQw",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "$frac-rest"
                                 },
                                 {
                                   "type": "text",
@@ -156848,23 +156994,25 @@
                               "id": "kKh8m",
                               "name": "Mat",
                               "fill": "$frac-mat-bg",
-                              "cornerRadius": 8,
+                              "cornerRadius": 999,
                               "gap": 4,
                               "padding": [
-                                2,
-                                6,
-                                2,
-                                3
+                                3,
+                                8,
+                                3,
+                                6
                               ],
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "id": "a8KCY",
-                                  "type": "ref",
-                                  "ref": "F5iQxg",
+                                  "type": "icon",
+                                  "id": "E1NYL",
                                   "name": "Ikon",
-                                  "width": 16,
-                                  "height": 16
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "apple",
+                                  "library": "lucide",
+                                  "fill": "$frac-mat"
                                 },
                                 {
                                   "type": "text",
