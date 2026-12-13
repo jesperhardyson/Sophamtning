@@ -57,7 +57,16 @@ public enum WideLayout {
         return SidebarDate(weekday: SwedishFormat.shortWeekday(pickup.date).uppercased(), day: SwedishFormat.dayNumber(pickup.date))
     }
 
-    /// Påminnelsen på sidopanelens rad, som på hemskärmen: radens påminnelse för en övrig adress, och för huvudadressen
+    /// Sidopanelens korta rad: bara hur långt det är kvar till nästa tömning, "I morgon", "Om 15 dagar", och "ca i morgon"
+    /// när den är uppskattad, räknat i `Europe/Stockholm` ur schemat. Utan kommande tömning står hemskärmens text, så att
+    /// ett tekniskt fel aldrig ser ut som att adressen saknas.
+    public static func sidebarWhen(for entry: HomeContent.Entry) -> String {
+        guard case .upcoming(let pickup) = entry.status else { return entry.summary }
+        let relative = SwedishFormat.relative(days: pickup.daysUntil)
+        return pickup.estimated ? SwedishFormat.estimated(relative, true) : relative.prefix(1).uppercased() + relative.dropFirst()
+    }
+
+    /// Påminnelsen för sidopanelens rad, som VoiceOver läser (raden visar den inte), som på hemskärmen: radens påminnelse för en övrig adress, och för huvudadressen
     /// raden i huvudkortets fot, eller "Notiser är avstängda i iOS" när kortet visar rutan om nekade notiser.
     public static func sidebarReminder(for entry: HomeContent.Entry) -> HomeContent.RowReminder? {
         if let row = entry.rowReminder { return row }
@@ -66,8 +75,8 @@ public enum WideLayout {
         return reminder.line.map { .scheduled($0) }
     }
 
-    /// Hela raden för VoiceOver, med samma delar som syns: adressen och nästa tömning, delningen, "Utställt av …" och
-    /// påminnelsen.
+    /// Hela raden för VoiceOver: adressen och nästa tömning, delningen, "Utställt av …" och påminnelsen. Raden visar
+    /// färre delar, men VoiceOver läser allt.
     public static func sidebarAccessibilityLabel(for entry: HomeContent.Entry) -> String {
         [entry.accessibilityLabel, entry.household?.sharedText, entry.household?.placedOutText, sidebarReminder(for: entry)?.text]
             .compactMap { $0 }

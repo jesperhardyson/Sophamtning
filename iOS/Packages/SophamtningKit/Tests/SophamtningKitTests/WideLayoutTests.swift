@@ -538,3 +538,31 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
     // Mest lodrätt byter aldrig.
     #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -80, height: 200), velocity: .zero) == nil)
 }
+
+// MARK: Sidopanelens korta rad
+
+@Test func testSidopanelensRadSagerBaraHurLangtDetArKvar() throws {
+    #expect(WideLayout.sidebarWhen(for: try entry([event("2026-11-06", ["rest"])], at: "2026-11-06")) == "I dag")
+    #expect(WideLayout.sidebarWhen(for: try entry([event("2026-11-07", ["rest"])], at: "2026-11-06")) == "I morgon")
+    #expect(WideLayout.sidebarWhen(for: try entry([event("2026-11-21", ["rest"])], at: "2026-11-06")) == "Om 15 dagar")
+}
+
+@Test func testSidopanelensRadMedCaOchGemen() throws {
+    #expect(WideLayout.sidebarWhen(for: try entry([event("2026-11-07", ["rest"], estimated: true)], at: "2026-11-06")) == "ca i morgon")
+    #expect(WideLayout.sidebarWhen(for: try entry([event("2026-11-21", ["rest"], estimated: true)], at: "2026-11-06")) == "ca om 15 dagar")
+}
+
+@Test func testSidopanelensRadRaknasISverige() throws {
+    // 23:30 UTC den 8 november är redan den 9 november i Stockholm.
+    let home = address("a", name: "Hemma", primary: true)
+    let late = try #require(ISO8601DateFormatter().date(from: "2026-11-08T23:30:00Z"))
+    let content = HomeContent.make(addresses: [home], schedules: [home.key: try schedule([event("2026-11-09", ["rest"])])], settings: ReminderSettings(), now: late)
+    #expect(WideLayout.sidebarWhen(for: try #require(content.primary)) == "I dag")
+}
+
+@Test func testSidopanelensRadUtanKommandeArSammanfattningen() throws {
+    // Utan kommande tömning står samma text som på hemskärmen, så att ett fel aldrig ser ut som att adressen saknas.
+    let row = try entry([event("2026-11-01", ["rest"])], at: "2026-11-06")
+    #expect(WideLayout.sidebarWhen(for: row) == row.summary)
+    #expect(!row.summary.isEmpty)
+}

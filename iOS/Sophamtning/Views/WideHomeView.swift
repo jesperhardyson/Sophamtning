@@ -221,9 +221,9 @@ private struct SidebarSplitStyle: NavigationSplitViewStyle {
 
 // MARK: Sidopanelens rad
 
-/// En adress i sidopanelen: veckodag och datum för nästa tömning, namnet, adressen, delningen, nästa tömning i text,
-/// "Utställt av …", påminnelsen och kärlen med färg, ikon och kort namn, som raderna på iPhones hemskärm. Raden läses
-/// upp som en helhet, med samma delar som syns och fraktionernas hela namn.
+/// En adress i sidopanelen: veckodag och datum för nästa tömning, namnet, området, hur långt det är kvar, "Utställt av …"
+/// när kärlen står ute och kärlen med färg, ikon och kort namn. Raden läses upp som en helhet, med allt som hemskärmens
+/// rad säger (även delningen och påminnelsen) och fraktionernas hela namn.
 private struct SidebarRow: View {
     let entry: HomeContent.Entry
     let selected: Bool
@@ -285,6 +285,9 @@ private struct SidebarRow: View {
         .accessibilityHidden(true)
     }
 
+    /// Namnet, området, hur långt det är kvar och "Utställt av …" när kärlen står ute. Påminnelsen, delningen och fel vid
+    /// uppdatering står i den stora vyn, och VoiceOver läser dem i radens etikett. Namnet och området bryts hellre än
+    /// kortas av, eftersom tillgänglighetsgranskningen räknar en avkortad text som klippt.
     private var texts: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(entry.title)
@@ -297,21 +300,13 @@ private struct SidebarRow: View {
                     .foregroundStyle(Color.Theme.text2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            AddressRowShared(household: entry.household)
-                .padding(.top, 2)
-            Text(entry.summary)
+            Text(WideLayout.sidebarWhen(for: entry))
                 .font(.ui(14, weight: .heavy, relativeTo: .subheadline))
                 .foregroundStyle(summaryColor)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
-            // Som på huvudkortet. VoiceOver läser det i radens etikett.
-            if entry.refreshFailed {
-                Text("Kunde inte uppdatera schemat. Visar det senast hämtade.")
-                    .font(.ui(13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(Color.Theme.text2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            AddressRowStatus(household: entry.household, reminder: WideLayout.sidebarReminder(for: entry))
+            // Bara raden om att kärlen står ute, utan påminnelsen.
+            AddressRowStatus(household: entry.household, reminder: nil)
         }
     }
 
