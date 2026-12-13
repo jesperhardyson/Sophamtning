@@ -18,6 +18,8 @@ struct NextPickupEntry: TimelineEntry {
     var placedOutBy: String?
     /// Tömningen som knappen Ställ ut kärlen markerar, när den visas: i dag eller i morgon och inte utställd.
     var placeOut: PlacedOut?
+    /// De kommande hämtningsdagarna efter nästa, till den stora widgeten. Räknade från postens egen tid.
+    var upcoming: [UpcomingDay] = []
 
     /// Texterna på låsskärmen.
     var lockScreen: LockScreenContent {
@@ -33,6 +35,8 @@ struct NextPickupEntry: TimelineEntry {
 struct NextPickupProvider: TimelineProvider {
     /// Tidslinjen innehåller en post per svensk midnatt så här många dagar framåt.
     private static let days = 7
+    /// Så många kommande dagar visar den stora widgeten under nästa tömning.
+    private static let upcomingLimit = 4
 
     private let store = LocalStore.shared()
 
@@ -61,10 +65,10 @@ struct NextPickupProvider: TimelineProvider {
 
     private func entries(data: WidgetData, now: Date) -> [NextPickupEntry] {
         if data.reloadDate(after: now) != nil {
-            return [NextPickupEntry(date: now, content: data.content(at: now), fractionInfo: data.fractionInfo, scheduleEnding: data.scheduleEnding(at: now), placedOut: data.placedOut(at: now), placedOutBy: data.placedOutBy(at: now), placeOut: data.placeOutEntry(at: now))]
+            return [NextPickupEntry(date: now, content: data.content(at: now), fractionInfo: data.fractionInfo, scheduleEnding: data.scheduleEnding(at: now), placedOut: data.placedOut(at: now), placedOutBy: data.placedOutBy(at: now), placeOut: data.placeOutEntry(at: now), upcoming: data.upcoming(at: now, limit: Self.upcomingLimit))]
         }
         return WidgetContent.timelineDates(from: now, days: Self.days).map {
-            NextPickupEntry(date: $0, content: data.content(at: $0), fractionInfo: data.fractionInfo, scheduleEnding: data.scheduleEnding(at: $0), placedOut: data.placedOut(at: $0), placedOutBy: data.placedOutBy(at: $0), placeOut: data.placeOutEntry(at: $0))
+            NextPickupEntry(date: $0, content: data.content(at: $0), fractionInfo: data.fractionInfo, scheduleEnding: data.scheduleEnding(at: $0), placedOut: data.placedOut(at: $0), placedOutBy: data.placedOutBy(at: $0), placeOut: data.placeOutEntry(at: $0), upcoming: data.upcoming(at: $0, limit: Self.upcomingLimit))
         }
     }
 }
@@ -82,7 +86,7 @@ struct NextPickupWidget: Widget {
         }
         .configurationDisplayName("Nästa tömning")
         .description("Visar när soporna hämtas härnäst på din huvudadress.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryInline, .accessoryRectangular, .accessoryCircular])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryInline, .accessoryRectangular, .accessoryCircular])
     }
 }
 
@@ -104,7 +108,9 @@ struct NextPickupView: View {
     @ViewBuilder private var homeScreen: some View {
         switch entry.content {
         case .pickup(let name, let relative, let shortDate, let fractions):
-            if family == .systemMedium {
+            if family == .systemLarge {
+                LargePickup(entry: entry, name: name, relative: relative, shortDate: shortDate, fractions: fractions)
+            } else if family == .systemMedium {
                 MediumPickup(entry: entry, name: name, relative: relative, fractions: fractions)
             } else {
                 SmallPickup(entry: entry, name: name, relative: relative, shortDate: shortDate, fractions: fractions)
@@ -330,6 +336,119 @@ private struct MediumPickup: View {
     }
 }
 
+/// Stor: kalenderbricka och nästa tömning överst, och därunder de kommande dagarna, en rad per datum. Lägena utan kommande
+/// hämtning ritas av `WidgetMessage` i `NextPickupView`, som i de mindre storlekarna.
+private struct LargePickup: View {
+    let entry: NextPickupEntry
+    let name: String
+    let relative: String
+    let shortDate: String
+    let fractions: [FractionPickup]
+
+    var body: some View {
+        // Raderna om utställt och att schemat slutar utelämnas hellre än att något annat klipps.
+        ViewThatFits(in: .vertical) {
+            content(showsEnding: entry.scheduleEnding != nil, showsPlacedOut: entry.placedOut)
+            content(showsEnding: false, showsPlacedOut: entry.placedOut)
+            content(showsEnding: false, showsPlacedOut: false)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText)
+    }
+
+    private var shown: [FractionPickup] { firstDay(fractions) }
+
+    private func content(showsEnding: Bool, showsPlacedOut: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 16) {
+                if let first = fractions.first {
+                    CalendarTile(date: first.date)
+                        .frame(width: 78)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .font(.ui(14, weight: .bold, relativeTo: .subheadline))
+                        .foregroundStyle(Color.Theme.text2)
+                        .lineLimit(1)
+                    Text(capitalized(relative))
+                        .font(.brand(28, relativeTo: .title))
+                        .foregroundStyle(Color.Theme.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    Text(shortDate)
+                        .font(.ui(16, weight: .bold, relativeTo: .callout))
+                        .foregroundStyle(Color.Theme.brandText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            chips
+            if showsPlacedOut {
+                PlacedOutLine(size: 13, by: entry.placedOutBy)
+            }
+            if !entry.upcoming.isEmpty {
+                Divider()
+                Text("KOMMANDE")
+                    .font(.ui(12, weight: .heavy, relativeTo: .caption))
+                    .tracking(1.2)
+                    .foregroundStyle(Color.Theme.text2)
+                    .accessibilityHidden(true)
+                ForEach(entry.upcoming) { day in
+                    upcomingRow(day)
+                }
+            }
+            Spacer(minLength: 0)
+            if showsEnding, let ending = entry.scheduleEnding {
+                EndingLine(text: ending.shortText, size: 13)
+            }
+        }
+    }
+
+    /// Nästa tömnings fraktioner med hela namnet, men bara ikoner när namnen inte ryms på en rad.
+    private var chips: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                ForEach(shown, id: \.fraction) { FractionChip(id: $0.fraction, info: entry.info(for: $0.fraction)) }
+            }
+            HStack(spacing: 8) {
+                ForEach(shown, id: \.fraction) { FractionChip(id: $0.fraction, info: entry.info(for: $0.fraction), short: true) }
+            }
+            HStack(spacing: 6) {
+                ForEach(shown, id: \.fraction) { FractionIconView(id: $0.fraction, info: entry.info(for: $0.fraction), size: 32) }
+            }
+        }
+    }
+
+    private func upcomingRow(_ day: UpcomingDay) -> some View {
+        HStack(spacing: 8) {
+            Text(day.shortDate)
+                .font(.ui(16, weight: .heavy, relativeTo: .callout))
+                .foregroundStyle(Color.Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 8)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    ForEach(day.fractions, id: \.fraction) { FractionMark(id: $0.fraction, info: entry.info(for: $0.fraction)) }
+                }
+                HStack(spacing: 6) {
+                    ForEach(day.fractions, id: \.fraction) { FractionIconView(id: $0.fraction, info: entry.info(for: $0.fraction), size: 24) }
+                }
+            }
+        }
+    }
+
+    private var spokenText: String {
+        let upcoming = entry.upcoming.map { day in
+            "\(day.shortDate): " + day.fractions.map { entry.info(for: $0.fraction).name }.joined(separator: ", ")
+        }
+        return spokenSummary(name: name, relative: relative, shortDate: shortDate, fractions: fractions, entry: entry)
+            + (upcoming.isEmpty ? "" : ". Kommande: " + upcoming.joined(separator: ". "))
+    }
+}
+
 /// "Schemat slutar 10 jan": en rad med liten ikon. Raden kortas hellre än att brytas.
 private struct EndingLine: View {
     let text: String
@@ -437,14 +556,25 @@ extension NextPickupEntry {
     }
 
     /// Designens exempel: tre dagar kvar, två fraktioner på måndag och papper senare.
-    static let sample = entry(.pickup(name: "Hemma", relative: "om 3 dagar", shortDate: "Mån 9 nov", fractions: [
+    static let sample = NextPickupEntry(date: Date(), content: .pickup(name: "Hemma", relative: "om 3 dagar", shortDate: "Mån 9 nov", fractions: [
         pickup("rest", "2026-11-09", days: 3), pickup("mat", "2026-11-09", days: 3), pickup("papper", "2026-11-12", days: 6, estimated: true),
-    ]))
+    ]), fractionInfo: infoByFraction, upcoming: [
+        day("2026-11-12", "ca tors 12 nov", "ca om 6 dagar", [pickup("papper", "2026-11-12", days: 6, estimated: true)]),
+        day("2026-11-17", "Tis 17 nov", "om 11 dagar", [pickup("plast", "2026-11-17", days: 11)]),
+        day("2026-11-20", "Fre 20 nov", "om 14 dagar", [pickup("rest", "2026-11-20", days: 14), pickup("mat", "2026-11-20", days: 14)]),
+        day("2026-11-26", "ca tors 26 nov", "ca om 20 dagar", [pickup("papper", "2026-11-26", days: 20, estimated: true)]),
+    ])
+
+    private static func day(_ iso: String, _ shortDate: String, _ relative: String, _ fractions: [FractionPickup]) -> UpcomingDay {
+        UpcomingDay(date: DayDate(iso)!, shortDate: shortDate, relative: relative, estimated: fractions.contains { $0.estimated }, fractions: fractions)
+    }
 
     /// Alla lägen, till förhandsvisningarna.
     static let previews: [(String, NextPickupEntry)] = [
         ("Nästa tömning", sample),
-        ("Utställt", NextPickupEntry(date: Date(), content: sample.content, fractionInfo: infoByFraction, placedOut: true, placedOutBy: "av Sofie")),
+        ("Utställt", NextPickupEntry(date: Date(), content: sample.content, fractionInfo: infoByFraction, placedOut: true, placedOutBy: "av Sofie", upcoming: sample.upcoming)),
+        ("En kommande", NextPickupEntry(date: Date(), content: sample.content, fractionInfo: infoByFraction, upcoming: [sample.upcoming[1]])),
+        ("Ingen kommande efter nästa", NextPickupEntry(date: Date(), content: sample.content, fractionInfo: infoByFraction)),
         ("Ensam fraktion", entry(.pickup(name: "Hemma", relative: "i morgon", shortDate: "Sön 8 nov", fractions: [pickup("plast", "2026-11-08", days: 1)]))),
         ("Beräknat datum", entry(.pickup(name: "Stugan", relative: "ca om 12 dagar", shortDate: "ca ons 18 nov", fractions: [
             pickup("rest", "2026-11-18", days: 12, estimated: true), pickup("mat", "2026-11-18", days: 12, estimated: true),
@@ -467,6 +597,12 @@ extension NextPickupEntry {
 }
 
 #Preview("Mellan", as: .systemMedium) {
+    NextPickupWidget()
+} timeline: {
+    for (_, entry) in NextPickupEntry.previews { entry }
+}
+
+#Preview("Stor", as: .systemLarge) {
     NextPickupWidget()
 } timeline: {
     for (_, entry) in NextPickupEntry.previews { entry }

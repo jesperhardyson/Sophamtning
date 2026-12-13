@@ -132,6 +132,14 @@ public struct UpcomingDay: Equatable, Sendable, Identifiable {
     public let fractions: [FractionPickup]
 
     public var id: DayDate { date }
+
+    public init(date: DayDate, shortDate: String, relative: String, estimated: Bool, fractions: [FractionPickup]) {
+        self.date = date
+        self.shortDate = shortDate
+        self.relative = relative
+        self.estimated = estimated
+        self.fractions = fractions
+    }
 }
 
 /// Det widgeten läser från lagringen, en enda läsning per tidslinje. Skriver aldrig något.
