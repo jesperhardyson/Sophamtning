@@ -514,3 +514,27 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
     #expect(WideLayout.topNotices(selected: key("a"), primary: primary, showsReminders: false, primaryPlaceOutHasContent: true)
         == WideLayout.TopNotices(reminderError: true, liveActivity: true, deniedNotifications: true, primaryPlaceOut: false))
 }
+
+// MARK: Svep i kalendern
+
+@Test func testKalendersvepBorjarBaraVagratt() {
+    #expect(WideLayout.monthSwipeBegins(movement: CGSize(width: -20, height: 4)))
+    #expect(WideLayout.monthSwipeBegins(movement: CGSize(width: 20, height: -6)))
+    // Lodrätt, eller snett, lämnas till scrollningen.
+    #expect(!WideLayout.monthSwipeBegins(movement: CGSize(width: 2, height: 30)))
+    #expect(!WideLayout.monthSwipeBegins(movement: CGSize(width: -15, height: 12)))
+    #expect(!WideLayout.monthSwipeBegins(movement: .zero))
+}
+
+@Test func testKalendersvepBytermanadAtRattHall() {
+    // Åt vänster är nästa månad, åt höger föregående, som i Kalender.
+    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -120, height: 10), velocity: .zero) == 1)
+    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: 120, height: -10), velocity: .zero) == -1)
+    // Ett kort svep byter inte, men en snabb snärt gör det.
+    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -30, height: 0), velocity: CGSize(width: -100, height: 0)) == nil)
+    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -30, height: 0), velocity: CGSize(width: -900, height: 0)) == 1)
+    // En snärt åt andra hållet i slutet ångrar.
+    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -120, height: 0), velocity: CGSize(width: 900, height: 0)) == nil)
+    // Mest lodrätt byter aldrig.
+    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -80, height: 200), velocity: .zero) == nil)
+}

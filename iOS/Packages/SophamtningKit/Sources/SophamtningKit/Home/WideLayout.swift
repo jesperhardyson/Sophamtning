@@ -193,6 +193,32 @@ public enum WideLayout {
         return detail.upcoming.map { calendarDay($0.date, entry: merged[$0.date], inMonth: true, today: today, infos: infos) }
     }
 
+    // MARK: Svep i kalendern
+
+    /// Hur mycket större den vågräta rörelsen måste vara än den lodräta.
+    private static let swipeRatio: CGFloat = 1.5
+    /// Så långt ett svep måste gå för att byta månad, om det inte är en snabb snärt.
+    private static let swipeDistance: CGFloat = 60
+    /// Hastigheten (pt/s) som byter månad även efter ett kort svep.
+    private static let swipeVelocity: CGFloat = 500
+
+    /// Svepet i sidled börjar bara när rörelsen är tydligt vågrät. Annars får sidan rörelsen och scrollar som vanligt.
+    public static func monthSwipeBegins(movement: CGSize) -> Bool {
+        movement.width != 0 && abs(movement.width) > abs(movement.height) * swipeRatio
+    }
+
+    /// Månaderna att bläddra när svepet släpps: 1 åt vänster (nästa månad), -1 åt höger (föregående), som i Kalender,
+    /// eller `nil`. Svepet måste vara mest vågrätt och gå långt nog, eller vara en snabb snärt. En snärt åt andra hållet
+    /// i slutet ångrar.
+    public static func monthSwipeStep(translation: CGSize, velocity: CGSize) -> Int? {
+        let dx = translation.width
+        guard abs(dx) > abs(translation.height) * swipeRatio else { return nil }
+        let far = abs(dx) > swipeDistance && !(abs(velocity.width) > swipeVelocity && velocity.width.sign != dx.sign)
+        let flick = abs(velocity.width) > swipeVelocity && velocity.width.sign == dx.sign
+        guard far || flick else { return nil }
+        return dx < 0 ? 1 : -1
+    }
+
     private typealias MergedEvent = (fractions: [String], estimated: Bool, deviation: Deviation?, warnings: [String])
 
     private static func mergedEvents(_ schedule: CachedSchedule?) -> [DayDate: MergedEvent] {

@@ -1,6 +1,7 @@
 import SophamtningDesign
 import SophamtningKit
 import SwiftUI
+import UIKit
 
 /// Den stora vyn för den valda adressen på iPad. Överst hemskärmens kort, sedan meddelandet om adressen, hjälten med nästa
 /// tömning, en månadskalender som bläddras en månad i taget och sist kärlen och påminnelser i två kolumner. Vid de största
@@ -422,8 +423,6 @@ private struct WideCalendar: View {
     private static let cellSpacing: CGFloat = 4
     /// Sju celler på minst 88 pt, som rymmer en chip med ikon och namn i full storlek, och mellanrummen.
     private static let gridWidth: CGFloat = 7 * 88 + 6 * cellSpacing
-    /// Så långt ett svep i sidled måste gå för att byta månad.
-    private static let swipeDistance: CGFloat = 60
 
     private var listed: Bool { typeSize.isAccessibilitySize || width < Self.gridWidth }
 
@@ -461,15 +460,13 @@ private struct WideCalendar: View {
                 grid(month)
                     .id(month.offset)
                     .transition(reduceMotion ? .opacity : .push(from: edge))
-                    // Ett svep i sidled bläddrar. Ett svep uppåt eller nedåt scrollar sidan som vanligt.
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 24)
-                            .onEnded { value in
-                                let dx = value.translation.width
-                                guard abs(dx) > Self.swipeDistance, abs(dx) > abs(value.translation.height) * 1.5 else { return }
-                                page(to: month.offset + (dx < 0 ? 1 : -1), in: range)
-                            }
-                    )
+                    // Ett svep i sidled bläddrar. Ett drag uppåt eller nedåt, och scrollning med styrplatta eller mus,
+                    // scrollar sidan som vanligt, även när det börjar på kalendern.
+                    .gesture(MonthSwipe { translation, velocity in
+                        if let step = WideLayout.monthSwipeStep(translation: translation, velocity: velocity) {
+                            page(to: month.offset + step, in: range)
+                        }
+                    })
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -592,6 +589,46 @@ private struct WideCalendar: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(WideLayout.accessibilityLabel(day))
             }
+        }
+    }
+}
+
+/// Svepet i sidled över kalendern. En UIKit-gest, eftersom en `DragGesture` i en `ScrollView` tar rörelsen från
+/// scrollvyn, även som `simultaneousGesture`, så att sidan inte går att scrolla när draget börjar på kalendern. Den här
+/// börjar bara när rörelsen är tydligt vågrät (`WideLayout.monthSwipeBegins`), och scrollvyn får alltid sin rörelse.
+/// Scrollning med styrplatta och mus går direkt till scrollvyn.
+private struct MonthSwipe: UIGestureRecognizerRepresentable {
+    let onEnd: (CGSize, CGSize) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        pan.maximumNumberOfTouches = 1
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        guard recognizer.state == .ended else { return }
+        let translation = recognizer.translation(in: recognizer.view)
+        let velocity = recognizer.velocity(in: recognizer.view)
+        onEnd(CGSize(width: translation.x, height: translation.y), CGSize(width: velocity.x, height: velocity.y))
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+            let movement = pan.translation(in: pan.view)
+            return WideLayout.monthSwipeBegins(movement: CGSize(width: movement.x, height: movement.y))
+        }
+
+        /// Scrollvyn och svepet från skärmens kant hindras aldrig.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            true
         }
     }
 }
