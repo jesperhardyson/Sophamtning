@@ -215,8 +215,11 @@ class AndroidLiveUpdates(
         /**
          * Lägger in alarmen igen efter omstart, ändrad tid eller tidszon, en appuppdatering eller ändrade exakta alarm. En
          * Live Update som visades före omstarten visas igen, om den inte är bortsvept och tidsgränsen inte har gått ut.
+         *
+         * När appen startar är [reshowStarted] `false`. Processen kan då ha startats av att Live Updaten sveptes bort, och den
+         * får inte visas igen innan mottagaren hinner markera den som bortsvept.
          */
-        fun rescheduleAll(context: Context, store: LocalStore, now: Instant = Instant.now()) {
+        fun rescheduleAll(context: Context, store: LocalStore, now: Instant = Instant.now(), reshowStarted: Boolean = true) {
             val showing = showingTags(context)
             for (entry in ScheduledReminders(store).read().liveUpdates) {
                 val start = Instant.ofEpochMilli(entry.start)
@@ -226,7 +229,7 @@ class AndroidLiveUpdates(
                         // Ett alarm i det förflutna går direkt, och då visas den.
                         !entry.started -> Alarms.set(context, start, startIntent(context, entry.id))
                         // Tidsgränsen räknas från starten, så att en omstart inte förlänger den.
-                        entry.id !in showing -> show(context, entry, timeout = Duration.between(now, start.plus(TIMEOUT)))
+                        reshowStarted && entry.id !in showing -> show(context, entry, timeout = Duration.between(now, start.plus(TIMEOUT)))
                     }
                 } catch (_: Exception) {
                     // Nästa planering lägger in den igen.

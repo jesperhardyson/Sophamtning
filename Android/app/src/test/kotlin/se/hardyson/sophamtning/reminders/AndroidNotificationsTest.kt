@@ -178,6 +178,27 @@ class AndroidNotificationsTest {
     }
 
     @Test
+    fun forsenadPaminnelseVisasNarAppenPlanerarOmInnanAlarmetHarGatt() = runBlocking {
+        // Utan exakta tider kan alarmet komma upp till en timme sent. Appen öppnas 18:10, innan alarmet för 18:00 har gått.
+        val now = Instant.now()
+        val delayed = missed(now.minus(Duration.ofMinutes(10)), StockholmClock.today().plusDays(1))
+        val clocked = AndroidNotifications(application, appStore, NotificationPermission(application)) { now }
+        // Planeringen ser den inte som väntande, så den tas inte bort. Den visas i stället direkt, som om alarmet hade gått.
+        assertTrue(clocked.pending().none { it.identifier == delayed })
+        assertNotNull(shown(delayed))
+        assertTrue(ScheduledReminders(appStore).read().notifications.isEmpty())
+    }
+
+    @Test
+    fun forsenatAlarmSomStartarAppenVisasAvenNarDetArMerAnTvaTimmarSent() {
+        // Alarmet för 18:00 går först 20:30, efter Doze, och startar processen. Gränsen på två timmar gäller bara omstart.
+        val late = missed(Instant.now().minus(Duration.ofMinutes(150)), StockholmClock.today().plusDays(1))
+        application.onCreate()
+        assertNotNull(shown(late))
+        assertTrue(ScheduledReminders(appStore).read().notifications.isEmpty())
+    }
+
+    @Test
     fun appstartenLaggerInAlarmenFranFilenIgen() {
         // Systemet har tagit bort alarmen, till exempel efter tvångsstopp eller när exakta alarm drogs in.
         val notification = planned(monday)

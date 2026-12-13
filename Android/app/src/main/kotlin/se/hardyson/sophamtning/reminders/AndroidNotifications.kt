@@ -27,8 +27,9 @@ import se.hardyson.sophamtning.core.storage.LocalStore
  */
 class AndroidNotifications(
     private val context: Context,
-    store: LocalStore,
+    private val store: LocalStore,
     private val permission: NotificationPermission,
+    private val clock: () -> Instant = Instant::now,
 ) : NotificationScheduling {
     private val scheduled = ScheduledReminders(store)
 
@@ -36,8 +37,15 @@ class AndroidNotifications(
 
     override suspend fun requestAuthorization(): Boolean = permission.request()
 
-    override suspend fun pending(): List<PendingNotification> =
-        scheduled.read().notifications.map { PendingNotification(it.identifier, it.fireDate, it.body) }
+    /**
+     * Det som väntar på sitt alarm. En post vars tid har passerat, men vars alarm inte har gått än, visas först, som om
+     * alarmet hade gått. Ett inexakt alarm kan komma upp till en timme sent, och planeringen räknar med att det som passerat
+     * redan har visats. Annars skulle den ta bort påminnelsen innan den hann visas.
+     */
+    override suspend fun pending(): List<PendingNotification> {
+        deliverOverdue(context, store, clock(), missedLimit = null)
+        return scheduled.read().notifications.map { PendingNotification(it.identifier, it.fireDate, it.body) }
+    }
 
     override suspend fun schedule(notifications: List<PlannedNotification>): List<String> {
         val set = mutableListOf<PlannedNotification>()
@@ -156,36 +164,48 @@ class AndroidNotifications(
             }
         }
 
-        /** Hur sen en missad påminnelse får vara och ändå visas. */
+        /** Hur sen en påminnelse som missades medan telefonen var avstängd får vara och ändå visas. */
         val MISSED_LIMIT: Duration = Duration.ofHours(2)
 
         /**
-         * Lägger in alarmen igen från filen: när appen startar, efter omstart, ändrad tid eller tidszon, en appuppdatering eller
-         * ändrade exakta alarm. Utan nät. Systemet kan ha glömt alarmen utan att säga till, till exempel efter tvångsstopp.
-         * En påminnelse vars tid passerade medan telefonen var avstängd visas direkt, om den är högst [MISSED_LIMIT] sen och
-         * tömningen inte har passerat i Stockholm. Annars tas den bort.
+         * Lägger in alarmen igen från filen, utan nät. Systemet kan ha glömt alarmen utan att säga till, till exempel efter
+         * tvångsstopp. En påminnelse vars tid har passerat visas direkt, om tömningen inte har passerat i Stockholm.
+         *
+         * [missedLimit] gäller efter omstart, ändrad tid eller tidszon och en appuppdatering: då missades påminnelsen medan
+         * telefonen var avstängd, och den visas bara om den är högst så sen. När appen startar är den `null`, eftersom
+         * processen då ofta startas av ett alarm som har försenats, och då visas påminnelsen hur sen den än är.
          */
-        fun rescheduleAll(context: Context, store: LocalStore, now: Instant = Instant.now()) {
-            val scheduled = ScheduledReminders(store)
-            val file = scheduled.read()
-            val (future, past) = file.notifications.partition { it.fireDate > now }
-            val today = StockholmClock.today(now)
-            for (entry in past) {
-                if (entry.fireDate >= now.minus(MISSED_LIMIT) && entry.pickupDate >= today) post(context, entry.identifier, reminder(context, entry))
-            }
-            for (entry in future) {
+        fun rescheduleAll(context: Context, store: LocalStore, now: Instant = Instant.now(), missedLimit: Duration? = MISSED_LIMIT) {
+            deliverOverdue(context, store, now, missedLimit)
+            for (entry in ScheduledReminders(store).read().notifications) {
                 try {
                     Alarms.set(context, entry.fireDate, alarmIntent(context, entry.identifier))
                 } catch (_: Exception) {
                     // Nästa planering lägger in den igen.
                 }
             }
-            if (past.isNotEmpty()) {
-                val gone = past.map { it.identifier }.toSet()
-                try {
-                    scheduled.update { it.copy(notifications = it.notifications.filter { n -> n.identifier !in gone }) }
-                } catch (_: Exception) {
-                }
+        }
+
+        /**
+         * Visar de påminnelser vars tid har passerat och tar bort dem ur filen, med sina alarm. En påminnelse visas bara om
+         * tömningen inte har passerat i Stockholm, och om den inte är senare än [missedLimit].
+         */
+        private fun deliverOverdue(context: Context, store: LocalStore, now: Instant, missedLimit: Duration?) {
+            val scheduled = ScheduledReminders(store)
+            val past = scheduled.read().notifications.filter { it.fireDate <= now }
+            if (past.isEmpty()) return
+            val gone = past.map { it.identifier }.toSet()
+            try {
+                scheduled.update { it.copy(notifications = it.notifications.filter { n -> n.identifier !in gone }) }
+            } catch (_: Exception) {
+                // Posterna är kvar, så alarmet eller nästa start visar dem. Inget visas nu, så att de inte visas två gånger.
+                return
+            }
+            val today = StockholmClock.today(now)
+            for (entry in past) {
+                Alarms.cancel(context, alarmIntent(context, entry.identifier))
+                val inTime = missedLimit == null || entry.fireDate >= now.minus(missedLimit)
+                if (inTime && entry.pickupDate >= today) post(context, entry.identifier, reminder(context, entry))
             }
         }
     }

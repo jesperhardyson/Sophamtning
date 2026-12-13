@@ -34,9 +34,11 @@ class SophamtningApplication : Application() {
         val clock = { Instant.now() }
         val store = LocalStore(storeDirectory(this))
         NotificationChannels.create(this)
-        // Systemet kan ha glömt alarmen utan att säga till: efter tvångsstopp, eller när exakta alarm drogs in.
-        runCatching { AndroidNotifications.rescheduleAll(this, store) }
-        runCatching { AndroidLiveUpdates.rescheduleAll(this, store) }
+        // Systemet kan ha glömt alarmen utan att säga till: efter tvångsstopp, eller när exakta alarm drogs in. Processen kan
+        // också ha startats av ett försenat alarm, eller av att en Live Update sveptes bort. Det som visas efter en omstart
+        // sköter RescheduleReceiver.
+        runCatching { AndroidNotifications.rescheduleAll(this, store, missedLimit = null) }
+        runCatching { AndroidLiveUpdates.rescheduleAll(this, store, reshowStarted = false) }
         val permission = NotificationPermission(this)
         val model = AppModel(
             api = api,
