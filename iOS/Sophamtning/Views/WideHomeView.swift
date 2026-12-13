@@ -179,19 +179,14 @@ struct WideHomeView: View {
     /// Den valda adressen, med hemskärmens kort överst. Ett kort för en annan adress nämner adressens namn.
     /// Det här är det enda stället som visar den valda adressen.
     private func selectedAddress(_ key: AddressKey, primaryKey: AddressKey) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if HomeCards.hasCards(model) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HomeCards(model: model, flow: flow, primaryKey: primaryKey, selection: .selected(key), onOpenLink: { messageLink = $0 })
-                }
-                .padding(.horizontal, PageMargin.horizontal)
-                .padding(.top, 12)
-            }
-            AddressView(model: model, key: key, onSearchAgain: {
-                flow.searchAgain(key, addresses: model.addresses)
-            })
-        }
-        .background(Color.Theme.bg.ignoresSafeArea())
+        WideAddressView(
+            model: model,
+            key: key,
+            flow: flow,
+            primaryKey: primaryKey,
+            onOpenLink: { messageLink = $0 },
+            onSearchAgain: { flow.searchAgain(key, addresses: model.addresses) }
+        )
     }
 }
 

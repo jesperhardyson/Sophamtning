@@ -114,4 +114,78 @@ public enum WideLayout {
         }
         return CalendarMonth(title: SwedishFormat.monthName(today).uppercased(), weeks: rows)
     }
+
+    // MARK: Hjälten
+
+    /// Hjälten i den stora vyn: etiketten, nedräkningen och om datumet är uppskattat.
+    public struct Hero: Equatable, Sendable {
+        /// "NÄSTA TÖMNING · MÅNDAG 9 NOVEMBER", med "CA" före datumet när det är uppskattat.
+        public let label: String
+        /// "3", eller "I dag" och "I morgon", som visas utan enhet.
+        public let value: String
+        /// "dagar kvar", eller `nil` för "I dag" och "I morgon".
+        public let unit: String?
+        /// Datumet är uppskattat, och "ca" står före nedräkningen.
+        public let estimated: Bool
+        /// Allt i ett för VoiceOver: "Nästa tömning. Ca om 3 dagar. Ca måndag 9 november. Restavfall, Matavfall".
+        public let accessibilityLabel: String
+    }
+
+    /// Hjälten för nästa tömning, räknad ur schemat. Dagar kvar kommer från `HomeContent.Pickup`, som räknar dem i
+    /// `Europe/Stockholm`, och aldrig från sparade fält.
+    public static func hero(for pickup: HomeContent.Pickup) -> Hero {
+        let date = SwedishFormat.estimated(SwedishFormat.longDate(pickup.date, capitalized: false), pickup.estimated)
+        let value: String
+        let unit: String?
+        switch pickup.daysUntil {
+        case 0: (value, unit) = ("I dag", nil)
+        case 1: (value, unit) = ("I morgon", nil)
+        default: (value, unit) = (String(pickup.daysUntil), "dagar kvar")
+        }
+        return Hero(
+            label: "NÄSTA TÖMNING · \(date.uppercased())",
+            value: value,
+            unit: unit,
+            estimated: pickup.estimated,
+            accessibilityLabel: pickup.accessibilityLabel
+        )
+    }
+
+    // MARK: Kalendern
+
+    /// Kalenderns rubrik: månaden för i dag, "November", och året, "2026", räknat i `Europe/Stockholm`.
+    public struct CalendarHeading: Equatable, Sendable {
+        public let month: String
+        public let year: String
+    }
+
+    public static func calendarHeading(now: Date) -> CalendarHeading {
+        let today = StockholmClock.today(now: now)
+        let month = SwedishFormat.monthName(today)
+        return CalendarHeading(month: month.prefix(1).uppercased() + month.dropFirst(), year: String(today.year))
+    }
+
+    /// Dagens text i cellen, "9", "1 dec", och "ca 12" när datumet är uppskattat.
+    public static func cellLabel(_ day: CalendarDay) -> String {
+        SwedishFormat.estimated(day.label, day.estimated && !day.fractions.isEmpty)
+    }
+
+    /// Dagen för VoiceOver: "I dag, fredag 6 november", "Ca måndag 9 november. Restavfall, Matavfall".
+    public static func accessibilityLabel(_ day: CalendarDay) -> String {
+        var date = SwedishFormat.estimated(SwedishFormat.longDate(day.date, capitalized: false), day.estimated && !day.fractions.isEmpty)
+        if day.isToday { date = "i dag, \(date)" }
+        let text = date.prefix(1).uppercased() + date.dropFirst()
+        let fractions = day.fractions.map(\.info.name).joined(separator: ", ")
+        return fractions.isEmpty ? text : "\(text). \(fractions)"
+    }
+
+    /// Hämtningsdagarna från och med i dag, för listan som ersätter kalendern vid de största textstorlekarna.
+    public static func pickupDays(_ month: CalendarMonth) -> [CalendarDay] {
+        month.weeks.flatMap { $0 }.filter { !$0.isPast && !$0.fractions.isEmpty }
+    }
+
+    /// Datumet i listan, "Mån 9 nov", och "ca mån 9 nov" när det är uppskattat.
+    public static func listDate(_ day: CalendarDay) -> String {
+        day.estimated ? "ca \(SwedishFormat.shortDate(day.date).lowercased())" : SwedishFormat.shortDate(day.date)
+    }
 }

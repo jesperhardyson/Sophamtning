@@ -180,3 +180,78 @@ private func entry(_ events: [PickupEvent], at iso: String) throws -> HomeConten
     let row = try entry([event("2026-11-01", ["rest"])], at: "2026-11-06")
     #expect(WideLayout.sidebarDate(for: row.status) == nil)
 }
+
+// MARK: Hjälten
+
+@Test func testHjaltenRaknarDagarKvar() throws {
+    let row = try entry([event("2026-11-09", ["rest", "mat"])], at: "2026-11-06")
+    guard case .upcoming(let pickup) = row.status else { Issue.record("Ingen kommande tömning"); return }
+    let hero = WideLayout.hero(for: pickup)
+    #expect(hero.label == "NÄSTA TÖMNING · MÅNDAG 9 NOVEMBER")
+    #expect(hero.value == "3")
+    #expect(hero.unit == "dagar kvar")
+    #expect(hero.estimated == false)
+    #expect(hero.accessibilityLabel.contains("Restavfall"))
+}
+
+@Test func testHjaltenIDagOchIMorgon() throws {
+    let today = try entry([event("2026-11-06", ["rest"])], at: "2026-11-06")
+    let tomorrow = try entry([event("2026-11-07", ["rest"])], at: "2026-11-06")
+    guard case .upcoming(let a) = today.status, case .upcoming(let b) = tomorrow.status else { Issue.record("Ingen kommande tömning"); return }
+    #expect(WideLayout.hero(for: a).value == "I dag")
+    #expect(WideLayout.hero(for: a).unit == nil)
+    #expect(WideLayout.hero(for: b).value == "I morgon")
+    #expect(WideLayout.hero(for: b).unit == nil)
+}
+
+@Test func testHjaltenUppskattatVisarCa() throws {
+    let row = try entry([event("2026-11-12", ["papper"], estimated: true)], at: "2026-11-06")
+    guard case .upcoming(let pickup) = row.status else { Issue.record("Ingen kommande tömning"); return }
+    let hero = WideLayout.hero(for: pickup)
+    #expect(hero.estimated)
+    #expect(hero.label == "NÄSTA TÖMNING · CA TORSDAG 12 NOVEMBER")
+    #expect(hero.value == "6")
+}
+
+@Test func testHjaltenRaknasISverige() throws {
+    // 23:30 UTC den 8 november är redan den 9 november i Stockholm, så tömningen den 9:e är i dag.
+    let home = address("a", name: "Hemma", primary: true)
+    let late = try #require(ISO8601DateFormatter().date(from: "2026-11-08T23:30:00Z"))
+    let content = HomeContent.make(addresses: [home], schedules: [home.key: try schedule([event("2026-11-09", ["rest"])])], settings: ReminderSettings(), now: late)
+    let primary = try #require(content.primary)
+    guard case .upcoming(let pickup) = primary.status else { Issue.record("Ingen kommande tömning"); return }
+    #expect(WideLayout.hero(for: pickup).value == "I dag")
+}
+
+// MARK: Kalenderns texter
+
+@Test func testKalenderRubrikMedAr() {
+    let november = WideLayout.calendarHeading(now: noon("2026-11-06"))
+    #expect(november.month == "November")
+    #expect(november.year == "2026")
+    // 23:30 UTC den 31 december är redan januari i Stockholm.
+    let newYear = Date(timeIntervalSince1970: 1_798_759_800) // 2026-12-31T23:30:00Z
+    let january = WideLayout.calendarHeading(now: newYear)
+    #expect(january.month == "Januari")
+    #expect(january.year == "2027")
+}
+
+@Test func testKalenderCellMedCaOchVoiceOver() throws {
+    let s = try schedule([event("2026-11-09", ["rest", "mat"]), event("2026-11-12", ["papper"], estimated: true)])
+    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 2))
+    let monday = try #require(all.first { $0.date == DayDate("2026-11-09") })
+    let thursday = try #require(all.first { $0.date == DayDate("2026-11-12") })
+    let today = try #require(all.first { $0.isToday })
+    #expect(WideLayout.cellLabel(monday) == "9")
+    #expect(WideLayout.cellLabel(thursday) == "ca 12")
+    #expect(WideLayout.accessibilityLabel(monday) == "Måndag 9 november. Restavfall, Matavfall")
+    #expect(WideLayout.accessibilityLabel(thursday).hasPrefix("Ca torsdag 12 november. "))
+    #expect(WideLayout.accessibilityLabel(today) == "I dag, fredag 6 november")
+}
+
+@Test func testKalenderListanHarBaraKommandeHamtningsdagar() throws {
+    let s = try schedule([event("2026-11-03", ["rest"]), event("2026-11-09", ["rest"]), event("2026-11-12", ["papper"], estimated: true)])
+    let list = WideLayout.pickupDays(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 5))
+    #expect(list.map(\.date) == [DayDate("2026-11-09"), DayDate("2026-11-12")])
+    #expect(list.map(WideLayout.listDate) == ["Mån 9 nov", "ca tors 12 nov"])
+}

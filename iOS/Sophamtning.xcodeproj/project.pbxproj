@@ -13,6 +13,7 @@
 		12270CE31849ADF3AF19DC9F /* uitest-sok.json in Resources */ = {isa = PBXBuildFile; fileRef = 69F7D16F04135196630E9D02 /* uitest-sok.json */; };
 		16E94D6EB51F6A40327DCC49 /* CloudKitHouseholdSync+Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B08DC8B3A8F3843B4340103 /* CloudKitHouseholdSync+Storage.swift */; };
 		1B2DD25F69CF68CA48C96F60 /* HouseholdPlaceOutRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D39C512D0EAFE6728D4A9C2 /* HouseholdPlaceOutRow.swift */; };
+		1BFE511714B291A0DE90A765 /* WideAddressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2103B20DD60957BE4535AF7 /* WideAddressView.swift */; };
 		1FDE7A63431C123F8AAABD0A /* ChangelogSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265C8FDFDD3935B303D2B582 /* ChangelogSheet.swift */; };
 		22986F3CDF217739154F8363 /* HouseholdRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E6733ABFC375276FA8FB421 /* HouseholdRecords.swift */; };
 		2635872BDFC7A782BF6F0414 /* HouseholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E84FE27AF7781C32C7F5967A /* HouseholdTests.swift */; };
@@ -182,6 +183,7 @@
 		E84FE27AF7781C32C7F5967A /* HouseholdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseholdTests.swift; sourceTree = "<group>"; };
 		EBDA7B430B3959E87B85D257 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F1A81C18EE5398F719CEC9B2 /* PlaceOutIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceOutIntent.swift; sourceTree = "<group>"; };
+		F2103B20DD60957BE4535AF7 /* WideAddressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WideAddressView.swift; sourceTree = "<group>"; };
 		F44E5E6272EF736D24743955 /* HomeLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLifecycle.swift; sourceTree = "<group>"; };
 		F69DC44C76EBC1606C489530 /* HouseholdLinkAcceptance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseholdLinkAcceptance.swift; sourceTree = "<group>"; };
 		F6E97966D4E1386A76326E42 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -375,6 +377,7 @@
 				C2F19D55CC253C38C359298A /* SettingsView.swift */,
 				B7E3AF68D874F45D17C1DE93 /* SourceCard.swift */,
 				8CB5FDC260BB5A5B92506D26 /* StartIntroView.swift */,
+				F2103B20DD60957BE4535AF7 /* WideAddressView.swift */,
 				AFFCE79B299B021A56E00E64 /* WideHomeView.swift */,
 			);
 			path = Views;
@@ -583,6 +586,7 @@
 				0AA3EB83CCFCC30166C7C718 /* StartIntroView.swift in Sources */,
 				920D4A55937DE51523ED285F /* UITestAPI.swift in Sources */,
 				FDD0D5D391BF7E7359C0C390 /* URLSessionRelayTransport.swift in Sources */,
+				1BFE511714B291A0DE90A765 /* WideAddressView.swift in Sources */,
 				B849D985CDC3D114F441E347 /* WideHomeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
