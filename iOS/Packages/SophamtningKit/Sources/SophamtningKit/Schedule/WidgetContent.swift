@@ -83,28 +83,31 @@ public enum WidgetContent: Equatable, Sendable {
         guard let next = sorted.first?.date else { return [] }
 
         var order: [DayDate] = []
-        var merged: [DayDate: (fractions: [String], estimated: Bool, warning: String?)] = [:]
+        // Per datum: fraktionerna i ordning, var och en med sitt eget uppskattade och sin egen varning.
+        var merged: [DayDate: [String: (estimated: Bool, warning: String?)]] = [:]
         for event in sorted where event.date > next {
             if merged[event.date] == nil { order.append(event.date) }
-            var entry = merged[event.date] ?? ([], false, nil)
-            for id in event.fractions where !entry.fractions.contains(id) { entry.fractions.append(id) }
-            entry.estimated = entry.estimated || event.estimated
-            entry.warning = entry.warning ?? event.warning
+            var entry = merged[event.date] ?? [:]
+            for id in event.fractions {
+                let old = entry[id]
+                entry[id] = ((old?.estimated ?? false) || event.estimated, old?.warning ?? event.warning)
+            }
             merged[event.date] = entry
         }
         return order.prefix(limit).compactMap { date in
             guard let entry = merged[date] else { return nil }
             let days = today.days(until: date)
+            let anyEstimated = entry.values.contains { $0.estimated }
             return UpcomingDay(
                 date: date,
                 shortDate: SwedishFormat.estimated(
-                    entry.estimated ? SwedishFormat.shortDate(date).lowercased() : SwedishFormat.shortDate(date),
-                    entry.estimated
+                    anyEstimated ? SwedishFormat.shortDate(date).lowercased() : SwedishFormat.shortDate(date),
+                    anyEstimated
                 ),
-                relative: SwedishFormat.estimated(SwedishFormat.relative(days: days), entry.estimated),
-                estimated: entry.estimated,
-                fractions: entry.fractions.sorted().map {
-                    FractionPickup(fraction: $0, date: date, estimated: entry.estimated, warning: entry.warning, daysUntil: days)
+                relative: SwedishFormat.estimated(SwedishFormat.relative(days: days), anyEstimated),
+                estimated: anyEstimated,
+                fractions: entry.keys.sorted().map {
+                    FractionPickup(fraction: $0, date: date, estimated: entry[$0]!.estimated, warning: entry[$0]!.warning, daysUntil: days)
                 }
             )
         }

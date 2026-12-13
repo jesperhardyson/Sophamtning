@@ -88,3 +88,18 @@ private func upcoming(_ events: [PickupEvent], at date: Date = now, limit: Int =
     #expect(days.map(\.date) == [DayDate("2026-11-08")!, DayDate("2026-11-09")!])
     #expect(days.map(\.relative) == ["i morgon", "i övermorgon"])
 }
+
+@Test func testUppskattatPerFraktionSammaDag() {
+    // Två händelser samma dag, en uppskattad och en säker, samt en dubblett av "mat".
+    let days = upcoming([
+        event("2026-11-09", ["rest"]),
+        event("2026-11-12", ["rest", "mat"]),
+        event("2026-11-12", ["papper", "mat"], estimated: true),
+    ])
+    #expect(days.count == 1)
+    #expect(days[0].estimated)
+    #expect(days[0].shortDate == "ca tors 12 nov")
+    #expect(days[0].fractions.map(\.fraction) == ["mat", "papper", "rest"])
+    // "mat" finns i båda händelserna och räknas som uppskattad, "rest" är säker och "papper" uppskattad.
+    #expect(days[0].fractions.map(\.estimated) == [true, true, false])
+}
