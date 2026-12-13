@@ -111,7 +111,7 @@ public enum HouseholdTexts {
     public static let retry = "Försök igen"
     public static let silence = "Tysta min påminnelse när någon annan har ställt ut"
     public static let notify = "Notiser från hushållet"
-    public static let deliveryNote = "Fungerar när telefonen tillåter det. Ibland syns det först när du öppnar appen."
+    public static let deliveryNote = "Fungerar när enheten tillåter det. Ibland syns det först när du öppnar appen."
     public static let leftNote = "Du är inte längre med i hushållet. Adresserna finns kvar som dina egna."
     /// Frågan när jag öppnar en inbjudan men redan är med i ett hushåll.
     public static func leaveFirst(isOwner: Bool) -> String {
@@ -155,7 +155,7 @@ public enum HouseholdTexts {
     public static let nameNote = "Så ser de andra i hushållet dig."
     /// Uppmaningen när jag är med i ett hushåll men inte har skrivit mitt namn.
     public static let nameMissing = "Skriv ditt namn, så att de andra i hushållet ser vem du är."
-    public static let intro = "Dela adresser med dem du bor med. Ni ser samma schema, och när någon ställer ut kärlen syns det för alla. Hushållet krypteras på era telefoner, och bara ni kan läsa det."
+    public static let intro = "Dela adresser med dem du bor med. Ni ser samma schema, och när någon ställer ut kärlen syns det för alla. Hushållet krypteras på era enheter, och bara ni kan läsa det."
     public static let participants = "Deltagare"
     public static let owner = "Ägare"
     public static let waitingForAnswer = "Väntar på svar"
