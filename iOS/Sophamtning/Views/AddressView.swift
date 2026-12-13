@@ -366,15 +366,8 @@ struct AddressRemindersSection: View {
                 .padding(.bottom, 12)
         }
         if model.notificationAuthorization == .denied {
-            VStack(alignment: .leading, spacing: 12) {
-                MessageCard(style: .warning, icon: "bell.slash", title: NotificationTexts.deniedTitle, message: NotificationTexts.deniedMessage)
-                Button { openNotificationSettings() } label: {
-                    Text("Öppna Inställningar")
-                        .font(.ui(17, weight: .heavy, relativeTo: .headline))
-                        .foregroundStyle(Color.Theme.primary)
-                }
-            }
-            .padding(.bottom, 12)
+            DeniedNotificationsNotice()
+                .padding(.bottom, 12)
         }
         if detail.isPrimary {
             LiveActivityNotices(model: model, edge: .bottom)
@@ -398,6 +391,21 @@ struct AddressRemindersSection: View {
         }
         .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
+    }
+}
+
+/// Rutan när iOS nekar notiser, med Öppna Inställningar under. I sektionen Påminnelser, och överst i den stora vyn på
+/// iPad när huvudadressens påminnelse är på men sektionen inte visas.
+struct DeniedNotificationsNotice: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            MessageCard(style: .warning, icon: "bell.slash", title: NotificationTexts.deniedTitle, message: NotificationTexts.deniedMessage)
+            Button { openNotificationSettings() } label: {
+                Text("Öppna Inställningar")
+                    .font(.ui(17, weight: .heavy, relativeTo: .headline))
+                    .foregroundStyle(Color.Theme.primary)
+            }
+        }
     }
 }
 

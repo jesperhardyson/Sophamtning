@@ -94,7 +94,7 @@ struct WideHomeView: View {
                 .toolbar { sidebarToolbar }
                 .navigationSplitViewColumnWidth(Self.sidebarWidth)
         } detail: {
-            detail(primaryKey: primary.key)
+            detail(primary: primary)
         }
     }
 
@@ -165,10 +165,10 @@ struct WideHomeView: View {
     // MARK: Den valda adressen
 
     @ViewBuilder
-    private func detail(primaryKey: AddressKey) -> some View {
+    private func detail(primary: HomeContent.Entry) -> some View {
         if let key = selection, model.addresses.contains(where: { $0.key == key }) {
             NavigationStack {
-                selectedAddress(key, primaryKey: primaryKey)
+                selectedAddress(key, primary: primary)
             }
             // En ny vald adress börjar överst, utan något läge från den förra.
             .id(key)
@@ -180,12 +180,12 @@ struct WideHomeView: View {
 
     /// Den valda adressen, med hemskärmens kort överst. Ett kort för en annan adress nämner adressens namn.
     /// Det här är det enda stället som visar den valda adressen.
-    private func selectedAddress(_ key: AddressKey, primaryKey: AddressKey) -> some View {
+    private func selectedAddress(_ key: AddressKey, primary: HomeContent.Entry) -> some View {
         WideAddressView(
             model: model,
             key: key,
             flow: flow,
-            primaryKey: primaryKey,
+            primary: primary,
             onOpenLink: { messageLink = $0 },
             onSearchAgain: { flow.searchAgain(key, addresses: model.addresses) }
         )
@@ -194,12 +194,15 @@ struct WideHomeView: View {
 
 // MARK: Sidopanelens rad
 
-/// En adress i sidopanelen: veckodag och datum för nästa tömning, namnet, adressen, nästa tömning i text och kärlen med
-/// färg, ikon och kort namn. Raden läses upp som en helhet, med fraktionernas hela namn.
+/// En adress i sidopanelen: veckodag och datum för nästa tömning, namnet, adressen, delningen, nästa tömning i text,
+/// "Utställt av …", påminnelsen och kärlen med färg, ikon och kort namn, som raderna på iPhones hemskärm. Raden läses
+/// upp som en helhet, med samma delar som syns och fraktionernas hela namn.
 private struct SidebarRow: View {
     let entry: HomeContent.Entry
     let selected: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Datumkolumnens bredd, som växer med siffran.
+    @ScaledMetric(relativeTo: .title2) private var dateWidth: CGFloat = 40
 
     static let cornerRadius: CGFloat = 14
 
@@ -235,7 +238,7 @@ private struct SidebarRow: View {
         .background(selected ? Color.Theme.brandSoft : Color.Theme.surface, in: RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([entry.accessibilityLabel, entry.household?.sharedText, entry.household?.placedOutText, entry.rowReminder?.text].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel(WideLayout.sidebarAccessibilityLabel(for: entry))
     }
 
     /// Veckodagen och dagens nummer, räknade ur schemat. Utan kommande tömning står kolumnen tom.
@@ -250,7 +253,7 @@ private struct SidebarRow: View {
                     .foregroundStyle(Color.Theme.text)
             }
         }
-        .frame(width: 40)
+        .frame(width: dateWidth)
         .padding(.top, 2)
         .accessibilityHidden(true)
     }
@@ -267,11 +270,21 @@ private struct SidebarRow: View {
                     .foregroundStyle(Color.Theme.text2)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            AddressRowShared(household: entry.household)
+                .padding(.top, 2)
             Text(entry.summary)
                 .font(.ui(14, weight: .heavy, relativeTo: .subheadline))
                 .foregroundStyle(summaryColor)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
+            // Som på huvudkortet. VoiceOver läser det i radens etikett.
+            if entry.refreshFailed {
+                Text("Kunde inte uppdatera schemat. Visar det senast hämtade.")
+                    .font(.ui(13, weight: .semibold, relativeTo: .footnote))
+                    .foregroundStyle(Color.Theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            AddressRowStatus(household: entry.household, reminder: WideLayout.sidebarReminder(for: entry))
         }
     }
 

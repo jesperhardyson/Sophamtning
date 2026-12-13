@@ -9,8 +9,8 @@ struct WideAddressView: View {
     let model: AppModel
     let key: AddressKey
     let flow: HomeSheetFlow
-    /// Huvudadressen, som kortet "Vill du bli påmind?" gäller.
-    let primaryKey: AddressKey
+    /// Huvudadressen, som kortet "Vill du bli påmind?", Live Activity och huvudkortets meddelanden gäller.
+    let primary: HomeContent.Entry
     /// Öppnar en länk från ett meddelande i appens webbvy.
     let onOpenLink: (WebLink) -> Void
     /// Öppnar sökningen, för en adress som källan inte längre känner igen.
@@ -85,9 +85,11 @@ struct WideAddressView: View {
                     .buttonStyle(.pressable)
                     .padding(.bottom, 16)
                 }
+                topNotices(detail)
                 // Korten från hemskärmen. Ett kort för en annan adress nämner adressens namn, och knappen gäller den adressen.
-                HomeCards(model: model, flow: flow, primaryKey: primaryKey, selection: .selected(key), onOpenLink: onOpenLink)
+                HomeCards(model: model, flow: flow, primaryKey: primary.key, selection: .selected(key), onOpenLink: onOpenLink)
                     .padding(.bottom, Self.spacing - 16)
+                primaryNotices(detail)
                 // Adressen hittas inte längre, källan svarar inte och liknande. Ett tekniskt fel ser aldrig ut som en saknad adress.
                 Group { AddressNoticeView(model: model, notice: detail.notice, onSearchAgain: onSearchAgain) }
                     .transition(.opacity)
@@ -120,6 +122,63 @@ struct WideAddressView: View {
         .hardTopEdgeWhenScrolled()
     }
 
+    // MARK: Meddelanden från hemskärmen
+
+    /// Huvudkortets och hemskärmens meddelanden som den valda adressens sektioner inte redan visar, se
+    /// `WideLayout.topNotices`. Med en annan adress vald nämner raden för Utställt huvudadressens namn.
+    private func notices(_ detail: AddressDetail) -> WideLayout.TopNotices {
+        WideLayout.topNotices(
+            selected: key,
+            primary: primary,
+            showsReminders: detail.showsReminders,
+            primaryPlaceOutHasContent: primary.household.map(HouseholdPlaceOutRow.hasContent) ?? false
+        )
+    }
+
+    /// Överst, som på iPhones hemskärm: Påminnelser saknas och Live Activity, före korten.
+    @ViewBuilder
+    private func topNotices(_ detail: AddressDetail) -> some View {
+        let notices = notices(detail)
+        if notices.reminderError, let error = model.reminderError {
+            MessageCard(style: .warning, icon: "bell.slash", title: "Påminnelser saknas", message: error)
+                .padding(.bottom, 16)
+        }
+        if notices.liveActivity {
+            LiveActivityNotices(model: model, edge: .bottom, showsError: true)
+                .padding(.bottom, 4)
+        }
+    }
+
+    /// Efter korten, där huvudkortet står på iPhone: huvudadressens rad för Utställt och rutan om nekade notiser.
+    @ViewBuilder
+    private func primaryNotices(_ detail: AddressDetail) -> some View {
+        let notices = notices(detail)
+        if notices.primaryPlaceOut, let line = primary.household {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(primary.title)
+                    .font(.ui(17, weight: .heavy, relativeTo: .headline))
+                    .foregroundStyle(Color.Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                HouseholdPlaceOutRow(
+                    line: line,
+                    onCard: false,
+                    onPlaceOut: { Task { await model.placeOut(primary.key) } },
+                    onUndo: { Task { await model.undoPlaceOut(primary.key) } }
+                )
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
+            .accessibilityElement(children: .contain)
+            .padding(.bottom, 16)
+        }
+        if notices.deniedNotifications {
+            DeniedNotificationsNotice()
+                .padding(.bottom, 16)
+        }
+    }
+
     // MARK: Schema
 
     @ViewBuilder
@@ -142,7 +201,8 @@ struct WideAddressView: View {
                 .padding(.top, 12)
         }
         WideCalendar(month: WideLayout.calendar(schedule: model.schedule(for: key), now: model.currentDate, weeks: 5),
-                     heading: WideLayout.calendarHeading(now: model.currentDate))
+                     heading: WideLayout.calendarHeading(now: model.currentDate),
+                     detail: detail)
             .padding(.top, Self.spacing)
         if detail.hasFullSchedule {
             fullScheduleLink
@@ -347,6 +407,8 @@ private struct WideHero: View {
 private struct WideCalendar: View {
     let month: WideLayout.CalendarMonth
     let heading: WideLayout.CalendarHeading
+    /// Adressvyns rader, för avvikelser och varningar under kalendern.
+    let detail: AddressDetail
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Kalenderns bredd innanför kanten. Under `gridWidth` ryms inte ett kärls namn i en cell utan att krympas.
     @State private var width: CGFloat = .infinity
@@ -355,7 +417,20 @@ private struct WideCalendar: View {
     /// Sju celler på minst 88 pt, som rymmer en chip med ikon och namn i full storlek, och mellanrummen.
     private static let gridWidth: CGFloat = 7 * 88 + 6 * cellSpacing
 
+    private var listed: Bool { typeSize.isAccessibilitySize || width < Self.gridWidth }
+
+    /// Kalendern, och under den raderna med avvikelse eller varning, som under Kommande på iPhone.
     var body: some View {
+        let notes = WideLayout.scheduleNotes(detail: detail, month: month, listed: listed)
+        VStack(alignment: .leading, spacing: 12) {
+            card
+            if !notes.isEmpty {
+                ScheduleList(rows: notes, shown: true)
+            }
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(heading.month)
@@ -368,7 +443,7 @@ private struct WideCalendar: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            if typeSize.isAccessibilitySize || width < Self.gridWidth {
+            if listed {
                 list
             } else {
                 grid
@@ -427,6 +502,19 @@ private struct WideCalendar: View {
                                 FractionChip(id: fraction.id, info: fraction.info)
                             }
                         }
+                        // Som raderna under Kommande på iPhone.
+                        if let deviation = day.deviation {
+                            Text(deviation)
+                                .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                                .foregroundStyle(Color.Theme.warn)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let warning = day.warning {
+                            Label(warning, systemImage: "exclamationmark.triangle")
+                                .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                                .foregroundStyle(Color.Theme.warn)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .padding(.vertical, 8)
                     .accessibilityElement(children: .ignore)
@@ -445,7 +533,16 @@ private struct CalendarCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            number
+            HStack(spacing: 4) {
+                number
+                // En flyttad tömning eller en varning från källan. Texten står under kalendern och i VoiceOvers etikett.
+                if WideLayout.hasNote(day) {
+                    Spacer(minLength: 0)
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(.caption, weight: .semibold))
+                        .foregroundStyle(Color.Theme.warn)
+                }
+            }
             ForEach(day.fractions) { fraction in
                 FractionCalendarChip(id: fraction.id, info: fraction.info)
             }

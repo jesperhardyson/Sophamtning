@@ -389,65 +389,13 @@ private struct AddressRow: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
             AddressLinesView(lines: entry.lines, size: 17, addressStyle: .body)
-            // "Delas med Sofie" för en delad adress, som i huvudkortets fot.
-            if let shared = entry.household?.sharedText {
-                Label {
-                    Text(shared)
-                        .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.Theme.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "person.2.fill")
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(Color.Theme.brandText)
-                        .accessibilityHidden(true)
-                }
-            }
+            AddressRowShared(household: entry.household)
             // Ett datum står i accentfärg. En lugn statustext, som "Inga kommande hämtningar", står neutralt.
             Text(entry.summary)
                 .font(.ui(16, weight: entry.summaryTone == .neutral ? .bold : .heavy, relativeTo: .callout))
                 .foregroundStyle(summaryColor)
                 .rollingNumbers(value: entry.summary, reduceMotion: reduceMotion)
-            // "Utställt av Kim · kl. 19:42" när nästa tömning har en bock, som på huvudkortet men utan knapp.
-            if let household = entry.household, household.placedOutText != nil {
-                Label {
-                    Text([household.placedOutTitle, household.placedOutSubtitle].compactMap { $0 }.joined(separator: household.isPending ? " · " : " "))
-                        .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.Theme.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(Color.Theme.brandText)
-                }
-                .labelStyle(.titleAndIcon)
-                .padding(.top, 2)
-            }
-            // Bara när notis är på för adressen. Ingen klocka när notis är av.
-            if let reminder = entry.rowReminder {
-                Label {
-                    Text(reminder.text)
-                        .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.Theme.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: reminderIcon(reminder))
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(reminder == .denied ? Color.Theme.text2 : Color.Theme.brandText)
-                }
-                .labelStyle(.titleAndIcon)
-                .padding(.top, 2)
-            }
-        }
-    }
-
-    /// Ifylld klocka för en planerad påminnelse, överstruken när iOS inte tillåter notiser, och huvudkortets klocka när
-    /// kvällens påminnelse redan passerat.
-    private func reminderIcon(_ reminder: HomeContent.RowReminder) -> String {
-        switch reminder {
-        case .scheduled: "bell.fill"
-        case .denied: "bell.slash"
-        case .missed: "bell.badge"
+            AddressRowStatus(household: entry.household, reminder: entry.rowReminder)
         }
     }
 
@@ -475,6 +423,78 @@ private struct AddressRow: View {
         Image(systemName: "chevron.right")
             .foregroundStyle(Color.Theme.text2)
             .accessibilityHidden(true)
+    }
+}
+
+/// "Delas med Sofie" för en delad adress, som i huvudkortets fot. På raderna under "Fler adresser" och i sidopanelen på
+/// iPad. VoiceOver läser texten i radens egen etikett.
+struct AddressRowShared: View {
+    let household: HouseholdLine?
+
+    var body: some View {
+        if let shared = household?.sharedText {
+            Label {
+                Text(shared)
+                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                    .foregroundStyle(Color.Theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "person.2.fill")
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(Color.Theme.brandText)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// "Utställt av Kim · kl. 19:42" och påminnelsen under nästa tömning, på raderna under "Fler adresser" och i sidopanelen
+/// på iPad. Två rader i radens stapel, utan egen stapel, så att avstånden är radens.
+struct AddressRowStatus: View {
+    let household: HouseholdLine?
+    let reminder: HomeContent.RowReminder?
+
+    var body: some View {
+        // "Utställt av Kim · kl. 19:42" när nästa tömning har en bock, som på huvudkortet men utan knapp.
+        if let household, household.placedOutText != nil {
+            Label {
+                Text([household.placedOutTitle, household.placedOutSubtitle].compactMap { $0 }.joined(separator: household.isPending ? " · " : " "))
+                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                    .foregroundStyle(Color.Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(Color.Theme.brandText)
+            }
+            .labelStyle(.titleAndIcon)
+            .padding(.top, 2)
+        }
+        // Bara när notis är på för adressen. Ingen klocka när notis är av.
+        if let reminder {
+            Label {
+                Text(reminder.text)
+                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                    .foregroundStyle(Color.Theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: Self.icon(reminder))
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(reminder == .denied ? Color.Theme.text2 : Color.Theme.brandText)
+            }
+            .labelStyle(.titleAndIcon)
+            .padding(.top, 2)
+        }
+    }
+
+    /// Ifylld klocka för en planerad påminnelse, överstruken när iOS inte tillåter notiser, och huvudkortets klocka när
+    /// kvällens påminnelse redan passerat.
+    private static func icon(_ reminder: HomeContent.RowReminder) -> String {
+        switch reminder {
+        case .scheduled: "bell.fill"
+        case .denied: "bell.slash"
+        case .missed: "bell.badge"
+        }
     }
 }
 

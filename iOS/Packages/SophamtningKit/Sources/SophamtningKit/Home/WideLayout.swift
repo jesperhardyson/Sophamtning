@@ -57,6 +57,55 @@ public enum WideLayout {
         return SidebarDate(weekday: SwedishFormat.shortWeekday(pickup.date).uppercased(), day: SwedishFormat.dayNumber(pickup.date))
     }
 
+    /// Påminnelsen på sidopanelens rad, som på hemskärmen: radens påminnelse för en övrig adress, och för huvudadressen
+    /// raden i huvudkortets fot, eller "Notiser är avstängda i iOS" när kortet visar rutan om nekade notiser.
+    public static func sidebarReminder(for entry: HomeContent.Entry) -> HomeContent.RowReminder? {
+        if let row = entry.rowReminder { return row }
+        guard let reminder = entry.reminder else { return nil }
+        if reminder.showsDeniedNotice { return .denied }
+        return reminder.line.map { .scheduled($0) }
+    }
+
+    /// Hela raden för VoiceOver, med samma delar som syns: adressen och nästa tömning, delningen, "Utställt av …" och
+    /// påminnelsen.
+    public static func sidebarAccessibilityLabel(for entry: HomeContent.Entry) -> String {
+        [entry.accessibilityLabel, entry.household?.sharedText, entry.household?.placedOutText, sidebarReminder(for: entry)?.text]
+            .compactMap { $0 }
+            .joined(separator: ", ")
+    }
+
+    /// Meddelandena överst i den stora vyn som på iPhone står på hemskärmen eller i huvudkortet. De visas överst när
+    /// den valda adressens vy inte redan visar dem, så att inget saknas och inget står två gånger.
+    public struct TopNotices: Equatable, Sendable {
+        /// "Påminnelser saknas". Annars står det i sektionen Påminnelser.
+        public let reminderError: Bool
+        /// "Live Activities är avstängda" och "Live Activity saknas". Annars står de i huvudadressens sektion Påminnelser.
+        public let liveActivity: Bool
+        /// Notiser är avstängda i iOS, med Öppna Inställningar, när huvudadressens påminnelse är på.
+        public let deniedNotifications: Bool
+        /// Huvudadressens rad för Utställt, med adressens namn, när en annan adress är vald.
+        public let primaryPlaceOut: Bool
+
+        public init(reminderError: Bool, liveActivity: Bool, deniedNotifications: Bool, primaryPlaceOut: Bool) {
+            self.reminderError = reminderError
+            self.liveActivity = liveActivity
+            self.deniedNotifications = deniedNotifications
+            self.primaryPlaceOut = primaryPlaceOut
+        }
+    }
+
+    /// `showsReminders` är den valda adressens `AddressDetail.showsReminders`. `primaryPlaceOutHasContent` säger om
+    /// huvudkortets rad för Utställt har något att visa.
+    public static func topNotices(selected: AddressKey, primary: HomeContent.Entry, showsReminders: Bool, primaryPlaceOutHasContent: Bool) -> TopNotices {
+        let primarySelected = selected == primary.key
+        return TopNotices(
+            reminderError: !showsReminders,
+            liveActivity: !(primarySelected && showsReminders),
+            deniedNotifications: !showsReminders && primary.reminder?.showsDeniedNotice == true,
+            primaryPlaceOut: !primarySelected && primaryPlaceOutHasContent
+        )
+    }
+
     /// En månadsvy med veckor från måndag till söndag.
     public struct CalendarMonth: Equatable, Sendable {
         /// Månaden för i dag i versaler, "NOVEMBER".
@@ -73,13 +122,17 @@ public enum WideLayout {
         /// Datumet är uppskattat och visas som "ca".
         public let estimated: Bool
         public let fractions: [HomeContent.FractionItem]
+        /// "Flyttad från mån 16 nov", eller källans orsak, som under Kommande på iPhone.
+        public let deviation: String?
+        /// Källans varning för dagen. Flera varningar samma dag står efter varandra.
+        public let warning: String?
 
         public var id: DayDate { date }
     }
 
     /// `weeks` veckor från måndagen i veckan som innehåller i dag, räknat i `Europe/Stockholm`. Hämtningar läggs på sina
     /// datum ur schemat. Två händelser samma dag slås ihop utan dubbletter, och datumet är uppskattat om någon av dem är det.
-    /// Utan schema blir dagarna tomma.
+    /// Avvikelse och varning följer med som i adressvyns rader, så att ingen tappas. Utan schema blir dagarna tomma.
     public static func calendar(schedule: CachedSchedule?, now: Date, weeks: Int) -> CalendarMonth {
         let today = StockholmClock.today(now: now)
         let calendar = StockholmClock.calendar
@@ -87,11 +140,13 @@ public enum WideLayout {
         let weekday = calendar.component(.weekday, from: StockholmClock.date(on: today, minutes: 12 * 60))
         let start = today.adding(days: -((weekday + 5) % 7))
 
-        var merged: [DayDate: (fractions: [String], estimated: Bool)] = [:]
+        var merged: [DayDate: (fractions: [String], estimated: Bool, deviation: Deviation?, warnings: [String])] = [:]
         for event in schedule?.response?.events ?? [] {
-            var entry = merged[event.date] ?? ([], false)
+            var entry = merged[event.date] ?? ([], false, nil, [])
             for id in event.fractions where !entry.fractions.contains(id) { entry.fractions.append(id) }
             entry.estimated = entry.estimated || event.estimated
+            entry.deviation = entry.deviation ?? event.deviation
+            if let warning = event.warning?.trimmedNonEmpty, !entry.warnings.contains(warning) { entry.warnings.append(warning) }
             merged[event.date] = entry
         }
         let infos = schedule?.response?.fractions ?? [:]
@@ -108,7 +163,10 @@ public enum WideLayout {
                     estimated: entry?.estimated ?? false,
                     fractions: (entry?.fractions ?? []).map {
                         HomeContent.FractionItem(id: $0, info: ScheduleLogic.displayInfo(for: $0, in: infos))
-                    }
+                    },
+                    // Bara på kommande hämtningsdagar, som adressvyns rader.
+                    deviation: date < today ? nil : entry.flatMap { $0.fractions.isEmpty ? nil : $0.deviation.flatMap(AddressDetail.deviationText) },
+                    warning: date < today ? nil : entry.flatMap { $0.fractions.isEmpty || $0.warnings.isEmpty ? nil : $0.warnings.joined(separator: " ") }
                 )
             }
         }
@@ -121,7 +179,7 @@ public enum WideLayout {
     public struct Hero: Equatable, Sendable {
         /// "NÄSTA TÖMNING · MÅNDAG 9 NOVEMBER", med "CA" före datumet när det är uppskattat.
         public let label: String
-        /// "3", eller "I dag" och "I morgon", som visas utan enhet.
+        /// "3", eller "I dag" och "I morgon", som visas utan enhet. Gement "i dag" efter "ca".
         public let value: String
         /// "dagar kvar", eller `nil` för "I dag" och "I morgon".
         public let unit: String?
@@ -132,14 +190,16 @@ public enum WideLayout {
     }
 
     /// Hjälten för nästa tömning, räknad ur schemat. Dagar kvar kommer från `HomeContent.Pickup`, som räknar dem i
-    /// `Europe/Stockholm`, och aldrig från sparade fält.
+    /// `Europe/Stockholm`, och aldrig från sparade fält. Står "ca" först skrivs "i dag" och "i morgon" med gemen, som
+    /// "Ca i dag" på iPhone.
     public static func hero(for pickup: HomeContent.Pickup) -> Hero {
         let date = SwedishFormat.estimated(SwedishFormat.longDate(pickup.date, capitalized: false), pickup.estimated)
         let value: String
         let unit: String?
         switch pickup.daysUntil {
-        case 0: (value, unit) = ("I dag", nil)
-        case 1: (value, unit) = ("I morgon", nil)
+        case 0, 1:
+            let relative = SwedishFormat.relative(days: pickup.daysUntil)
+            (value, unit) = (pickup.estimated ? relative : relative.prefix(1).uppercased() + relative.dropFirst(), nil)
         default: (value, unit) = (String(pickup.daysUntil), "dagar kvar")
         }
         return Hero(
@@ -170,13 +230,33 @@ public enum WideLayout {
         SwedishFormat.estimated(day.label, day.estimated && !day.fractions.isEmpty)
     }
 
-    /// Dagen för VoiceOver: "I dag, fredag 6 november", "Ca måndag 9 november. Restavfall, Matavfall".
+    /// Dagen för VoiceOver: "I dag, fredag 6 november", "Ca måndag 9 november. Restavfall, Matavfall", och sist
+    /// avvikelsen och varningen: "Måndag 16 november. Restavfall. Flyttad från sön 15 nov".
     public static func accessibilityLabel(_ day: CalendarDay) -> String {
         var date = SwedishFormat.estimated(SwedishFormat.longDate(day.date, capitalized: false), day.estimated && !day.fractions.isEmpty)
         if day.isToday { date = "i dag, \(date)" }
         let text = date.prefix(1).uppercased() + date.dropFirst()
         let fractions = day.fractions.map(\.info.name).joined(separator: ", ")
-        return fractions.isEmpty ? text : "\(text). \(fractions)"
+        return ([text, fractions, day.deviation, day.warning].compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: ". ")
+    }
+
+    /// Dagen har en avvikelse eller en varning från källan, och cellen får en markering.
+    public static func hasNote(_ day: CalendarDay) -> Bool {
+        day.deviation != nil || day.warning != nil
+    }
+
+    /// Raderna med avvikelse eller varning som står under kalendern, så att inget från adressvyns "Kommande" tappas på
+    /// iPad. Nästa tömning står redan i hjälten och tas inte med. Med är varje sådan dag i kalenderns veckor och de
+    /// datum som "Kommande" visar på iPhone, även när de ligger efter kalendern. `listed` är sant när kalendern är en
+    /// lista som redan visar texterna, och då tas bara dagarna efter kalendern med.
+    public static func scheduleNotes(detail: AddressDetail, month: CalendarMonth, listed: Bool) -> [AddressDetail.Row] {
+        let lastDay = month.weeks.last?.last?.date
+        let shownOnPhone = Set(detail.upcoming.map(\.date))
+        return detail.rows.filter { row in
+            guard row.date != detail.next?.date, row.deviation != nil || row.warning != nil else { return false }
+            let inCalendar = lastDay.map { row.date <= $0 } ?? false
+            return listed ? !inCalendar && shownOnPhone.contains(row.date) : inCalendar || shownOnPhone.contains(row.date)
+        }
     }
 
     /// Hämtningsdagarna från och med i dag, för listan som ersätter kalendern vid de största textstorlekarna.

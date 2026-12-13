@@ -213,6 +213,16 @@ private func entry(_ events: [PickupEvent], at iso: String) throws -> HomeConten
     #expect(hero.value == "6")
 }
 
+@Test func testHjaltenUppskattatIDagMedGemen() throws {
+    // "ca" står före nedräkningen, så den skrivs som "Ca i dag" på iPhone: "ca i dag", aldrig "ca I dag".
+    let today = try entry([event("2026-11-06", ["rest"], estimated: true)], at: "2026-11-06")
+    let tomorrow = try entry([event("2026-11-07", ["rest"], estimated: true)], at: "2026-11-06")
+    guard case .upcoming(let a) = today.status, case .upcoming(let b) = tomorrow.status else { Issue.record("Ingen kommande tömning"); return }
+    #expect(WideLayout.hero(for: a).estimated)
+    #expect(WideLayout.hero(for: a).value == "i dag")
+    #expect(WideLayout.hero(for: b).value == "i morgon")
+}
+
 @Test func testHjaltenRaknasISverige() throws {
     // 23:30 UTC den 8 november är redan den 9 november i Stockholm, så tömningen den 9:e är i dag.
     let home = address("a", name: "Hemma", primary: true)
@@ -254,4 +264,130 @@ private func entry(_ events: [PickupEvent], at iso: String) throws -> HomeConten
     let list = WideLayout.pickupDays(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 5))
     #expect(list.map(\.date) == [DayDate("2026-11-09"), DayDate("2026-11-12")])
     #expect(list.map(WideLayout.listDate) == ["Mån 9 nov", "ca tors 12 nov"])
+}
+
+// MARK: Avvikelser och varningar
+
+private func noted(_ iso: String, _ fractions: [String], from original: String? = nil, warning: String? = nil) -> PickupEvent {
+    PickupEvent(date: DayDate(iso)!, fractions: fractions, estimated: false, deviation: original.map { Deviation(originalDate: DayDate($0), reason: "Helgdag") }, warning: warning, labels: [:])
+}
+
+private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDetail {
+    AddressDetail.make(address: address("a", name: "Hemma", primary: true), schedule: try schedule(events), settings: ReminderSettings(), sourceName: nil, now: noon(iso))
+}
+
+@Test func testKalenderdagenHarAvvikelseOchVarning() throws {
+    let s = try schedule([
+        event("2026-11-09", ["rest"]),
+        noted("2026-11-17", ["mat"], from: "2026-11-16"),
+        noted("2026-11-17", ["rest"], warning: "Ställ ut kärlet kl. 6."),
+        noted("2026-11-20", [], warning: "Ingen hämtning"),
+    ])
+    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 3))
+    let moved = try #require(all.first { $0.date == DayDate("2026-11-17") })
+    #expect(moved.deviation == "Flyttad från mån 16 nov")
+    #expect(moved.warning == "Ställ ut kärlet kl. 6.")
+    #expect(WideLayout.hasNote(moved))
+    #expect(WideLayout.accessibilityLabel(moved) == "Tisdag 17 november. Matavfall, Restavfall. Flyttad från mån 16 nov. Ställ ut kärlet kl. 6.")
+    // En dag utan fraktioner är ingen hämtningsdag, och får ingen markering, som i adressvyns rader.
+    let empty = try #require(all.first { $0.date == DayDate("2026-11-20") })
+    #expect(!WideLayout.hasNote(empty))
+    // En passerad dag har ingen rad under kalendern, och får ingen markering.
+    let past = days(WideLayout.calendar(schedule: try schedule([noted("2026-11-03", ["rest"], from: "2026-11-02")]), now: noon("2026-11-06"), weeks: 1))
+    #expect(past.allSatisfy { !WideLayout.hasNote($0) })
+    let plain = try #require(all.first { $0.date == DayDate("2026-11-09") })
+    #expect(!WideLayout.hasNote(plain))
+    #expect(WideLayout.accessibilityLabel(plain) == "Måndag 9 november. Restavfall")
+}
+
+@Test func testAvvikelseEfterNastaTomningStarUnderKalendern() throws {
+    // Med tre datum finns ingen länk till Hela schemat, så avvikelsen den 17:e måste stå under kalendern.
+    let d = try detail([
+        noted("2026-11-09", ["rest"], from: "2026-11-08"),
+        noted("2026-11-17", ["mat"], from: "2026-11-16"),
+        noted("2026-11-23", ["rest"], warning: "Vägarbete"),
+    ], at: "2026-11-06")
+    #expect(!d.hasFullSchedule)
+    let month = WideLayout.calendar(schedule: try schedule([]), now: noon("2026-11-06"), weeks: 5)
+    let notes = WideLayout.scheduleNotes(detail: d, month: month, listed: false)
+    // Nästa tömning står i hjälten och tas inte med.
+    #expect(notes.map(\.date) == [DayDate("2026-11-17"), DayDate("2026-11-23")])
+    #expect(notes.first?.deviation == "Flyttad från mån 16 nov")
+    #expect(notes.last?.warning == "Vägarbete")
+    // Som lista visar kalendern texterna själv, och inget står två gånger.
+    #expect(WideLayout.scheduleNotes(detail: d, month: month, listed: true).isEmpty)
+}
+
+@Test func testAvvikelseEfterKalendernSomIphoneVisarFoljerMed() throws {
+    // Tömning en gång i månaden: den andra kommande ligger efter kalenderns fem veckor, men står under Kommande på iPhone.
+    let d = try detail([
+        event("2026-11-09", ["rest"]),
+        noted("2026-12-14", ["rest"], from: "2026-12-13"),
+        noted("2027-01-11", ["rest"], warning: "Helg"),
+        noted("2027-02-08", ["rest"], warning: "Helg"),
+        noted("2027-03-08", ["rest"], warning: "Helg"),
+    ], at: "2026-11-06")
+    let month = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), weeks: 5)
+    #expect(d.upcoming.map(\.date.iso) == ["2026-12-14", "2027-01-11", "2027-02-08"])
+    let dates = ["2026-12-14", "2027-01-11", "2027-02-08"].compactMap(DayDate.init)
+    #expect(WideLayout.scheduleNotes(detail: d, month: month, listed: false).map(\.date) == dates)
+    #expect(WideLayout.scheduleNotes(detail: d, month: month, listed: true).map(\.date) == dates)
+}
+
+// MARK: Sidopanelens rad
+
+@Test func testSidopanelensPaminnelseForOvrigAdressArRadens() throws {
+    let home = address("a", name: "Hemma", primary: true)
+    var cabin = address("b", name: "Stugan")
+    cabin.notificationsOn = true
+    let content = HomeContent.make(addresses: [home, cabin], schedules: [home.key: try schedule([event("2026-11-09", ["rest"])]), cabin.key: try schedule([event("2026-11-10", ["mat"])])], settings: ReminderSettings(), now: noon("2026-11-06"), remindersDenied: true)
+    let row = try #require(content.others.first)
+    #expect(WideLayout.sidebarReminder(for: row) == .denied)
+    #expect(WideLayout.sidebarAccessibilityLabel(for: row).hasSuffix(", Notiser är avstängda i iOS"))
+}
+
+@Test func testSidopanelensPaminnelseForHuvudadressenArKortetsFot() throws {
+    var home = address("a", name: "Hemma", primary: true)
+    home.notificationsOn = true
+    let schedules = [home.key: try schedule([event("2026-11-09", ["rest"])])]
+    let allowed = try #require(HomeContent.make(addresses: [home], schedules: schedules, settings: ReminderSettings(), now: noon("2026-11-06")).primary)
+    let line = try #require(allowed.reminder?.line)
+    #expect(WideLayout.sidebarReminder(for: allowed) == .scheduled(line))
+    #expect(WideLayout.sidebarAccessibilityLabel(for: allowed).hasSuffix(", \(line)"))
+    // Nekade notiser: samma text som rutan på huvudkortet.
+    let denied = try #require(HomeContent.make(addresses: [home], schedules: schedules, settings: ReminderSettings(), now: noon("2026-11-06"), remindersAllowed: false, remindersDenied: true).primary)
+    #expect(WideLayout.sidebarReminder(for: denied) == .denied)
+    // Påminnelse av: ingen rad.
+    home.notificationsOn = false
+    let off = try #require(HomeContent.make(addresses: [home], schedules: schedules, settings: ReminderSettings(), now: noon("2026-11-06")).primary)
+    #expect(WideLayout.sidebarReminder(for: off) == nil)
+    #expect(WideLayout.sidebarAccessibilityLabel(for: off) == off.accessibilityLabel)
+}
+
+// MARK: Meddelanden överst
+
+@Test func testMeddelandenOverstNarAnnanAdressArVald() throws {
+    var home = address("a", name: "Hemma", primary: true)
+    home.notificationsOn = true
+    let content = HomeContent.make(addresses: [home, address("b", name: "Stugan")], schedules: [home.key: try schedule([event("2026-11-09", ["rest"])])], settings: ReminderSettings(), now: noon("2026-11-06"), remindersAllowed: false, remindersDenied: true)
+    let primary = try #require(content.primary)
+    // Stugan har inga påminnelser att visa: allt från huvudkortet och hemskärmen står överst.
+    let other = WideLayout.topNotices(selected: key("b"), primary: primary, showsReminders: false, primaryPlaceOutHasContent: true)
+    #expect(other == WideLayout.TopNotices(reminderError: true, liveActivity: true, deniedNotifications: true, primaryPlaceOut: true))
+    // Stugan visar Påminnelser: felet och rutan om nekade notiser står där, men Live Activity gäller huvudadressen.
+    let withReminders = WideLayout.topNotices(selected: key("b"), primary: primary, showsReminders: true, primaryPlaceOutHasContent: false)
+    #expect(withReminders == WideLayout.TopNotices(reminderError: false, liveActivity: true, deniedNotifications: false, primaryPlaceOut: false))
+}
+
+@Test func testMeddelandenOverstNarHuvudadressenArVald() throws {
+    var home = address("a", name: "Hemma", primary: true)
+    home.notificationsOn = true
+    let content = HomeContent.make(addresses: [home], schedules: [home.key: try schedule([event("2026-11-09", ["rest"])])], settings: ReminderSettings(), now: noon("2026-11-06"), remindersAllowed: false, remindersDenied: true)
+    let primary = try #require(content.primary)
+    // Sektionen Påminnelser visar allt, och huvudadressens rad för Utställt står redan under hjälten.
+    #expect(WideLayout.topNotices(selected: key("a"), primary: primary, showsReminders: true, primaryPlaceOutHasContent: true)
+        == WideLayout.TopNotices(reminderError: false, liveActivity: false, deniedNotifications: false, primaryPlaceOut: false))
+    // Utan sektionen Påminnelser står felen överst i stället.
+    #expect(WideLayout.topNotices(selected: key("a"), primary: primary, showsReminders: false, primaryPlaceOutHasContent: true)
+        == WideLayout.TopNotices(reminderError: true, liveActivity: true, deniedNotifications: true, primaryPlaceOut: false))
 }
