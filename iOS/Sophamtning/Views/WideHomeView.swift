@@ -410,6 +410,24 @@ private struct WideIntroPanel: View {
     }
 
     var body: some View {
+        Group {
+            if !stacked && typeSize.isAccessibilitySize {
+                // Med största text ryms panelen inte i fönstrets höjd. Då scrollar den, så att inget klipps.
+                ScrollView {
+                    content
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } else {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: stacked ? nil : .infinity, alignment: .topLeading)
+            }
+        }
+        .background(LinearGradient(colors: [Color.Theme.primary, Color.Theme.brandText], startPoint: .top, endPoint: .bottom))
+        .clipShape(shape)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             if stacked && !typeSize.isAccessibilitySize {
                 HStack(alignment: .top, spacing: 32) {
@@ -429,9 +447,6 @@ private struct WideIntroPanel: View {
         }
         .padding(.top, stacked ? 44 : 72)
         .padding(.horizontal, stacked ? 56 : 64)
-        .frame(maxWidth: .infinity, maxHeight: stacked ? nil : .infinity, alignment: .topLeading)
-        .background(LinearGradient(colors: [Color.Theme.primary, Color.Theme.brandText], startPoint: .top, endPoint: .bottom))
-        .clipShape(shape)
     }
 
     private var headingAndChips: some View {
