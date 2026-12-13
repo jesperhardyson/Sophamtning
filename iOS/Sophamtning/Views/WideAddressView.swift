@@ -670,8 +670,14 @@ private struct CalendarCell: View {
         .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity, alignment: .topLeading)
         .background(isPickup ? Color.Theme.surface2 : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         // Dagar utan hämtning och som inte är i dag läses inte upp, så att VoiceOver går direkt mellan hämtningsdagarna.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(WideLayout.accessibilityLabel(day))
+        // Dagen är ett enda element utan barn. Med `.accessibilityElement(children: .ignore)` fanns chipsen, ikonerna
+        // och siffrorna kvar som egna element under cellen, och när de låg under navigeringsfältet längst ned på sidan
+        // blev tillgänglighetsgranskningen inte klar i tid (kontrasten tillsammans med de andra kontrollerna).
+        .accessibilityRepresentation {
+            Color.clear
+                .accessibilityElement()
+                .accessibilityLabel(WideLayout.accessibilityLabel(day))
+        }
         .accessibilityHidden(!isPickup && !day.isToday)
     }
 
