@@ -8,6 +8,9 @@ struct HomeView: View {
     /// Korten och kalenderbladet vid start från början.
     let entrance: StartEntrance
     let onEntranceFinished: () -> Void
+    /// Anropas när en adress öppnas. På iPad sparas den som vald, så att den breda layouten visar samma adress när
+    /// fönstret vidgas.
+    var onOpenAddress: (AddressKey) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     /// Arket som är öppet, och det adressflödet behöver veta när det sparar.
@@ -73,7 +76,10 @@ struct HomeView: View {
         }
         .homeLifecycle(model: model)
         // En öppen rad stängs när en adress öppnas eller stängs, och när appen byter läge.
-        .onChange(of: path) { openRow = nil }
+        .onChange(of: path) {
+            openRow = nil
+            if let key = path.last { onOpenAddress(key) }
+        }
         .onChange(of: scenePhase) { openRow = nil }
         .homeSheets(model: model, flow: flow)
     }

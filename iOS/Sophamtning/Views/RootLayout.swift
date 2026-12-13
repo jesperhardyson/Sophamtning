@@ -26,7 +26,10 @@ struct RootLayout: View {
             if Self.isPad, sizeClass == .regular, model.storageProblem == nil {
                 WideHomeView(model: model, entrance: entrance, onEntranceFinished: onEntranceFinished, storedSelection: $storedSelection, restoresSelection: launched)
             } else {
-                HomeView(model: model, entrance: entrance, onEntranceFinished: onEntranceFinished)
+                HomeView(model: model, entrance: entrance, onEntranceFinished: onEntranceFinished, onOpenAddress: { key in
+                    // En adress som öppnas i smal bredd på iPad blir vald i den breda layouten.
+                    if Self.isPad { storedSelection = WideLayout.storageID(for: key) }
+                })
             }
         }
         .onAppear {
