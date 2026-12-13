@@ -58,45 +58,79 @@ private func days(_ month: WideLayout.CalendarMonth) -> [WideLayout.CalendarDay]
     #expect(WideLayout.cardAddressName(for: key("b"), selected: nil, addresses: list) == "Stugan")
 }
 
-@Test func testKalenderBorjarPaMandagIVeckan() {
-    let month = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), weeks: 5)
-    #expect(month.weeks.count == 5)
+@Test func testKalenderVisarInnevarandeManadFranMandag() {
+    // November 2026 börjar en söndag och slutar en måndag: sex veckor, från måndag 26 oktober till söndag 6 december.
+    let month = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 0)
+    #expect(month.weeks.count == 6)
     #expect(month.weeks.allSatisfy { $0.count == 7 })
-    #expect(month.weeks[0][0].date == DayDate("2026-11-02"))
-    #expect(month.weeks[0][6].date == DayDate("2026-11-08"))
-    #expect(month.weeks[4][6].date == DayDate("2026-12-06"))
-    #expect(month.title == "NOVEMBER")
-    // En söndag hör till veckan som slutar på den.
-    #expect(WideLayout.calendar(schedule: nil, now: noon("2026-11-08"), weeks: 1).weeks[0][0].date == DayDate("2026-11-02"))
-    #expect(WideLayout.calendar(schedule: nil, now: noon("2026-11-09"), weeks: 1).weeks[0][0].date == DayDate("2026-11-09"))
+    #expect(month.weeks[0][0].date == DayDate("2026-10-26"))
+    #expect(month.weeks[5][6].date == DayDate("2026-12-06"))
+    #expect(month.heading == WideLayout.CalendarHeading(month: "November", year: "2026"))
+    #expect(month.offset == 0)
+    // Dagarna utanför månaden står tomma.
+    #expect(days(month).filter(\.inMonth).map(\.date.iso).first == "2026-11-01")
+    #expect(days(month).filter(\.inMonth).count == 30)
+    #expect(!month.weeks[0][5].inMonth)
+}
+
+@Test func testKalenderFebruariHarFyraVeckor() {
+    // Februari 2027 börjar en måndag och har 28 dagar: precis fyra veckor.
+    let month = WideLayout.calendar(schedule: nil, now: noon("2027-02-10"), monthOffset: 0)
+    #expect(month.weeks.count == 4)
+    #expect(month.weeks[0][0].date == DayDate("2027-02-01"))
+    #expect(month.weeks[3][6].date == DayDate("2027-02-28"))
+    #expect(days(month).allSatisfy { $0.inMonth })
+}
+
+@Test func testKalenderBladdrarFramtOverArsskiftet() {
+    let month = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 2)
+    #expect(month.heading == WideLayout.CalendarHeading(month: "Januari", year: "2027"))
+    #expect(month.offset == 2)
+    // Januari 2027 börjar en fredag.
+    #expect(month.weeks[0][0].date == DayDate("2026-12-28"))
+    #expect(month.weeks[0][4].date == DayDate("2027-01-01"))
+    #expect(month.weeks[0][4].inMonth)
+    // Ingen dag i en senare månad är passerad eller i dag.
+    #expect(days(month).allSatisfy { !$0.isPast && !$0.isToday })
 }
 
 @Test func testKalenderIdagOchPasserat() {
-    let all = days(WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), weeks: 2))
+    let all = days(WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 0)).filter(\.inMonth)
     #expect(all.filter(\.isToday).map(\.date) == [DayDate("2026-11-06")!])
-    #expect(all.filter(\.isPast).map(\.date.iso) == ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"])
+    #expect(all.filter(\.isPast).map(\.date.iso) == ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"])
     #expect(all.first(where: \.isToday)?.isPast == false)
 }
 
-@Test func testKalenderManadsbyteGerKortNamn() {
-    let all = days(WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), weeks: 5))
-    #expect(all.first(where: { $0.date == DayDate("2026-12-01") })?.label == "1 dec")
-    #expect(all.first(where: { $0.date == DayDate("2026-11-30") })?.label == "30")
-    #expect(all.first(where: { $0.date == DayDate("2026-11-02") })?.label == "2")
+@Test func testKalenderDagensNummerUtanManad() {
+    let all = days(WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 1))
+    #expect(all.first(where: { $0.date == DayDate("2026-12-01") })?.label == "1")
+    #expect(all.first(where: { $0.date == DayDate("2026-12-31") })?.label == "31")
 }
 
 @Test func testKalenderHamtningarPaRattDag() throws {
     let s = try schedule([event("2026-11-09", ["rest"]), event("2026-11-09", ["mat", "rest"]), event("2026-11-12", ["papper"])])
-    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 2))
+    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), monthOffset: 0))
     #expect(all.first(where: { $0.date == DayDate("2026-11-09") })?.fractions.map(\.id) == ["rest", "mat"])
     #expect(all.first(where: { $0.date == DayDate("2026-11-12") })?.fractions.map(\.id) == ["papper"])
     #expect(all.filter { !$0.fractions.isEmpty }.count == 2)
     #expect(all.first(where: { $0.date == DayDate("2026-11-10") })?.fractions.isEmpty == true)
 }
 
+@Test func testKalenderHamtningUtanforManadenVisasISinManad() throws {
+    // 1 december står i novembers sista vecka, men tom. Hämtningen syns när december visas, och räknas inte två gånger.
+    let s = try schedule([event("2026-12-01", ["rest"]), event("2026-10-30", ["mat"])])
+    let november = try #require(days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), monthOffset: 0)).first { $0.date == DayDate("2026-12-01") })
+    #expect(!november.inMonth)
+    #expect(november.fractions.isEmpty)
+    #expect(!WideLayout.hasNote(november))
+    let december = try #require(days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), monthOffset: 1)).first { $0.date == DayDate("2026-12-01") })
+    #expect(december.inMonth)
+    #expect(december.fractions.map(\.id) == ["rest"])
+}
+
 @Test func testKalenderUppskattatDatum() throws {
     let s = try schedule([event("2026-11-10", ["rest"], estimated: true), event("2026-11-11", ["mat"])])
-    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 2))
+    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), monthOffset: 0))
     #expect(all.first(where: { $0.date == DayDate("2026-11-10") })?.estimated == true)
     #expect(all.first(where: { $0.date == DayDate("2026-11-11") })?.estimated == false)
     #expect(all.first(where: { $0.date == DayDate("2026-11-12") })?.estimated == false)
@@ -106,8 +140,18 @@ private func days(_ month: WideLayout.CalendarMonth) -> [WideLayout.CalendarDay]
     // 23:30 UTC den 5 november är 00:30 den 6 november i Stockholm.
     let now = Date(timeIntervalSince1970: 1_793_921_400) // 2026-11-05T23:30:00Z
     #expect(StockholmClock.today(now: now) == DayDate("2026-11-06"))
-    let all = days(WideLayout.calendar(schedule: nil, now: now, weeks: 1))
+    let all = days(WideLayout.calendar(schedule: nil, now: now, monthOffset: 0))
     #expect(all.first(where: \.isToday)?.date == DayDate("2026-11-06"))
+}
+
+@Test func testKalenderManadsbyteRaknasIStockholm() {
+    // 23:30 UTC den 30 november är redan 1 december i Stockholm, och innevarande månad är december.
+    let now = Date(timeIntervalSince1970: 1_796_081_400) // 2026-11-30T23:30:00Z
+    let month = WideLayout.calendar(schedule: nil, now: now, monthOffset: 0)
+    #expect(month.heading == WideLayout.CalendarHeading(month: "December", year: "2026"))
+    #expect(days(month).first(where: \.isToday)?.date == DayDate("2026-12-01"))
+    #expect(WideLayout.monthID(now: now) != WideLayout.monthID(now: noon("2026-11-30")))
+    #expect(WideLayout.monthID(now: now) == WideLayout.monthID(now: noon("2026-12-31")))
 }
 
 @Test func testKalenderIgnorerarSparadeFalt() throws {
@@ -115,9 +159,34 @@ private func days(_ month: WideLayout.CalendarMonth) -> [WideLayout.CalendarDay]
     // Sparade `today`, `next` och `summary` i svaret får inte påverka kalendern.
     let r = try #require(s.response)
     s.response = AddressResponse(today: DayDate("2020-01-01")!, address: r.address, next: r.next, summary: "Fel text", events: r.events, bins: r.bins, fractions: r.fractions, links: r.links, updatedAt: r.updatedAt)
-    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 2))
+    let month = WideLayout.calendar(schedule: s, now: noon("2026-11-06"), monthOffset: 0)
+    #expect(month.heading.month == "November")
+    let all = days(month)
     #expect(all.first(where: \.isToday)?.date == DayDate("2026-11-06"))
     #expect(all.first(where: { $0.date == DayDate("2026-11-09") })?.fractions.map(\.id) == ["rest"])
+}
+
+// MARK: Bläddring
+
+@Test func testBladdringFramTillManadenMedSistaDatum() throws {
+    let s = try schedule([event("2026-11-09", ["rest"]), event("2027-03-02", ["mat"]), event("2026-12-14", ["rest"])])
+    #expect(WideLayout.monthRange(schedule: s, now: noon("2026-11-06")) == 0...4)
+    // Över årsskiftet och från sista dagen i månaden.
+    #expect(WideLayout.monthRange(schedule: try schedule([event("2027-01-01", ["rest"])]), now: noon("2026-12-31")) == 0...1)
+}
+
+@Test func testBladdringUtanDatumBaraInnevarandeManad() throws {
+    #expect(WideLayout.monthRange(schedule: nil, now: noon("2026-11-06")) == 0...0)
+    #expect(WideLayout.monthRange(schedule: try schedule([]), now: noon("2026-11-06")) == 0...0)
+    // Sista datumet i samma månad, eller redan passerat.
+    #expect(WideLayout.monthRange(schedule: try schedule([event("2026-11-20", ["rest"])]), now: noon("2026-11-06")) == 0...0)
+    #expect(WideLayout.monthRange(schedule: try schedule([event("2026-10-20", ["rest"])]), now: noon("2026-11-06")) == 0...0)
+}
+
+@Test func testBladdringensGransRaknasIStockholm() throws {
+    // 23:30 UTC den 30 november är 1 december i Stockholm: december är innevarande månad, och januari en månad fram.
+    let now = Date(timeIntervalSince1970: 1_796_081_400) // 2026-11-30T23:30:00Z
+    #expect(WideLayout.monthRange(schedule: try schedule([event("2027-01-05", ["rest"])]), now: now) == 0...1)
 }
 
 // MARK: Kortens rubrik
@@ -236,19 +305,19 @@ private func entry(_ events: [PickupEvent], at iso: String) throws -> HomeConten
 // MARK: Kalenderns texter
 
 @Test func testKalenderRubrikMedAr() {
-    let november = WideLayout.calendarHeading(now: noon("2026-11-06"))
+    let november = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 0).heading
     #expect(november.month == "November")
     #expect(november.year == "2026")
     // 23:30 UTC den 31 december är redan januari i Stockholm.
     let newYear = Date(timeIntervalSince1970: 1_798_759_800) // 2026-12-31T23:30:00Z
-    let january = WideLayout.calendarHeading(now: newYear)
+    let january = WideLayout.calendar(schedule: nil, now: newYear, monthOffset: 0).heading
     #expect(january.month == "Januari")
     #expect(january.year == "2027")
 }
 
 @Test func testKalenderCellMedCaOchVoiceOver() throws {
     let s = try schedule([event("2026-11-09", ["rest", "mat"]), event("2026-11-12", ["papper"], estimated: true)])
-    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 2))
+    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), monthOffset: 0))
     let monday = try #require(all.first { $0.date == DayDate("2026-11-09") })
     let thursday = try #require(all.first { $0.date == DayDate("2026-11-12") })
     let today = try #require(all.first { $0.isToday })
@@ -259,11 +328,22 @@ private func entry(_ events: [PickupEvent], at iso: String) throws -> HomeConten
     #expect(WideLayout.accessibilityLabel(today) == "I dag, fredag 6 november")
 }
 
-@Test func testKalenderListanHarBaraKommandeHamtningsdagar() throws {
-    let s = try schedule([event("2026-11-03", ["rest"]), event("2026-11-09", ["rest"]), event("2026-11-12", ["papper"], estimated: true)])
-    let list = WideLayout.pickupDays(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 5))
-    #expect(list.map(\.date) == [DayDate("2026-11-09"), DayDate("2026-11-12")])
-    #expect(list.map(WideLayout.listDate) == ["Mån 9 nov", "ca tors 12 nov"])
+@Test func testKalenderListanHarAllaKommandeHamtningsdagar() throws {
+    // Alla kommande, även långt efter innevarande månad, och i datumordning. Passerade dagar och dagar utan kärl tas inte med.
+    let s = try schedule([
+        event("2027-04-12", ["mat"]),
+        event("2026-11-03", ["rest"]),
+        event("2026-11-09", ["rest"]),
+        event("2026-11-12", ["papper"], estimated: true),
+        noted("2026-11-20", [], warning: "Ingen hämtning"),
+        event("2026-11-06", ["glas"]),
+    ])
+    let list = WideLayout.upcomingPickupDays(schedule: s, now: noon("2026-11-06"))
+    #expect(list.map(\.date.iso) == ["2026-11-06", "2026-11-09", "2026-11-12", "2027-04-12"])
+    #expect(list.map(WideLayout.listDate) == ["Fre 6 nov", "Mån 9 nov", "ca tors 12 nov", "Mån 12 apr"])
+    #expect(list.first?.isToday == true)
+    #expect(list.allSatisfy { $0.inMonth })
+    #expect(WideLayout.upcomingPickupDays(schedule: nil, now: noon("2026-11-06")).isEmpty)
 }
 
 // MARK: Avvikelser och varningar
@@ -283,7 +363,7 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
         noted("2026-11-17", ["rest"], warning: "Ställ ut kärlet kl. 6."),
         noted("2026-11-20", [], warning: "Ingen hämtning"),
     ])
-    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), weeks: 3))
+    let all = days(WideLayout.calendar(schedule: s, now: noon("2026-11-06"), monthOffset: 0))
     let moved = try #require(all.first { $0.date == DayDate("2026-11-17") })
     #expect(moved.deviation == "Flyttad från mån 16 nov")
     #expect(moved.warning == "Ställ ut kärlet kl. 6.")
@@ -293,7 +373,7 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
     let empty = try #require(all.first { $0.date == DayDate("2026-11-20") })
     #expect(!WideLayout.hasNote(empty))
     // En passerad dag har ingen rad under kalendern, och får ingen markering.
-    let past = days(WideLayout.calendar(schedule: try schedule([noted("2026-11-03", ["rest"], from: "2026-11-02")]), now: noon("2026-11-06"), weeks: 1))
+    let past = days(WideLayout.calendar(schedule: try schedule([noted("2026-11-03", ["rest"], from: "2026-11-02")]), now: noon("2026-11-06"), monthOffset: 0))
     #expect(past.allSatisfy { !WideLayout.hasNote($0) })
     let plain = try #require(all.first { $0.date == DayDate("2026-11-09") })
     #expect(!WideLayout.hasNote(plain))
@@ -308,7 +388,7 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
         noted("2026-11-23", ["rest"], warning: "Vägarbete"),
     ], at: "2026-11-06")
     #expect(!d.hasFullSchedule)
-    let month = WideLayout.calendar(schedule: try schedule([]), now: noon("2026-11-06"), weeks: 5)
+    let month = WideLayout.calendar(schedule: try schedule([]), now: noon("2026-11-06"), monthOffset: 0)
     let notes = WideLayout.scheduleNotes(detail: d, month: month, listed: false)
     // Nästa tömning står i hjälten och tas inte med.
     #expect(notes.map(\.date) == [DayDate("2026-11-17"), DayDate("2026-11-23")])
@@ -319,7 +399,7 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
 }
 
 @Test func testAvvikelseEfterKalendernSomIphoneVisarFoljerMed() throws {
-    // Tömning en gång i månaden: den andra kommande ligger efter kalenderns fem veckor, men står under Kommande på iPhone.
+    // Tömning en gång i månaden: de kommande efter nästa ligger i senare månader, men står under Kommande på iPhone.
     let d = try detail([
         event("2026-11-09", ["rest"]),
         noted("2026-12-14", ["rest"], from: "2026-12-13"),
@@ -327,11 +407,32 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
         noted("2027-02-08", ["rest"], warning: "Helg"),
         noted("2027-03-08", ["rest"], warning: "Helg"),
     ], at: "2026-11-06")
-    let month = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), weeks: 5)
+    let november = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 0)
     #expect(d.upcoming.map(\.date.iso) == ["2026-12-14", "2027-01-11", "2027-02-08"])
     let dates = ["2026-12-14", "2027-01-11", "2027-02-08"].compactMap(DayDate.init)
-    #expect(WideLayout.scheduleNotes(detail: d, month: month, listed: false).map(\.date) == dates)
-    #expect(WideLayout.scheduleNotes(detail: d, month: month, listed: true).map(\.date) == dates)
+    #expect(WideLayout.scheduleNotes(detail: d, month: november, listed: false).map(\.date) == dates)
+    // Med mars framme kommer också marsdagen med, som inte står under Kommande på iPhone.
+    let march = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 4)
+    #expect(WideLayout.scheduleNotes(detail: d, month: march, listed: false).map(\.date.iso) == ["2026-12-14", "2027-01-11", "2027-02-08", "2027-03-08"])
+    // Som lista står alla kommande dagar med sina texter i listan, och inget står två gånger.
+    #expect(WideLayout.scheduleNotes(detail: d, month: november, listed: true).isEmpty)
+}
+
+@Test func testAvvikelseIVisadManadsTommaDagarTasInteMed() throws {
+    // 1 december står tom i novembers sista vecka. Dess avvikelse står under kalendern först när december visas, om
+    // inte Kommande på iPhone redan visar den.
+    let d = try detail([
+        event("2026-11-09", ["rest"]),
+        event("2026-11-16", ["rest"]),
+        event("2026-11-23", ["rest"]),
+        event("2026-11-30", ["rest"]),
+        noted("2026-12-01", ["mat"], from: "2026-11-30"),
+    ], at: "2026-11-06")
+    #expect(!d.upcoming.contains { $0.date == DayDate("2026-12-01") })
+    let november = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 0)
+    #expect(WideLayout.scheduleNotes(detail: d, month: november, listed: false).isEmpty)
+    let december = WideLayout.calendar(schedule: nil, now: noon("2026-11-06"), monthOffset: 1)
+    #expect(WideLayout.scheduleNotes(detail: d, month: december, listed: false).map(\.date.iso) == ["2026-12-01"])
 }
 
 // MARK: Sidopanelens rad

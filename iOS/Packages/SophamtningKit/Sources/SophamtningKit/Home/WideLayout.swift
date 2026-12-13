@@ -106,17 +106,23 @@ public enum WideLayout {
         )
     }
 
-    /// En månadsvy med veckor från måndag till söndag.
+    /// En månad i kalendern, med hela veckor från måndag till söndag.
     public struct CalendarMonth: Equatable, Sendable {
-        /// Månaden för i dag i versaler, "NOVEMBER".
-        public let title: String
+        /// Månadens namn och året, "November" och "2026".
+        public let heading: CalendarHeading
+        /// Antal månader efter innevarande månad, 0 för den.
+        public let offset: Int
+        /// Veckorna som månaden ligger i, fyra till sex. Dagarna före och efter månaden har `inMonth` falskt.
         public let weeks: [[CalendarDay]]
     }
 
     public struct CalendarDay: Equatable, Sendable, Identifiable {
         public let date: DayDate
-        /// Dagens nummer, med månadens korta namn när en ny månad börjar: "1 dec".
+        /// Dagens nummer, "9".
         public let label: String
+        /// Dagen hör till den visade månaden. Andra dagar står tomma, utan kärl och markering, som i Kalender i iOS.
+        /// Deras hämtningar syns när den månaden visas.
+        public let inMonth: Bool
         public let isPast: Bool
         public let isToday: Bool
         /// Datumet är uppskattat och visas som "ca".
@@ -130,17 +136,67 @@ public enum WideLayout {
         public var id: DayDate { date }
     }
 
-    /// `weeks` veckor från måndagen i veckan som innehåller i dag, räknat i `Europe/Stockholm`. Hämtningar läggs på sina
-    /// datum ur schemat. Två händelser samma dag slås ihop utan dubbletter, och datumet är uppskattat om någon av dem är det.
-    /// Avvikelse och varning följer med som i adressvyns rader, så att ingen tappas. Utan schema blir dagarna tomma.
-    public static func calendar(schedule: CachedSchedule?, now: Date, weeks: Int) -> CalendarMonth {
+    /// Månaden `monthOffset` månader efter innevarande månad, räknat i `Europe/Stockholm`, med veckorna från måndagen
+    /// på eller före den första till söndagen på eller efter den sista. Hämtningar läggs på sina datum ur schemat. Två
+    /// händelser samma dag slås ihop utan dubbletter, och datumet är uppskattat om någon av dem är det. Avvikelse och
+    /// varning följer med som i adressvyns rader, så att ingen tappas. Utan schema blir dagarna tomma.
+    public static func calendar(schedule: CachedSchedule?, now: Date, monthOffset: Int) -> CalendarMonth {
         let today = StockholmClock.today(now: now)
-        let calendar = StockholmClock.calendar
-        // Calendar.weekday: 1 är söndag, 2 är måndag.
-        let weekday = calendar.component(.weekday, from: StockholmClock.date(on: today, minutes: 12 * 60))
-        let start = today.adding(days: -((weekday + 5) % 7))
+        let first = firstOfMonth(monthIndex(today) + monthOffset)
+        let next = firstOfMonth(monthIndex(today) + monthOffset + 1)
+        let start = first.adding(days: -weekdayIndex(first))
+        let end = next.adding(days: -1)
+        let stop = end.adding(days: 6 - weekdayIndex(end))
 
-        var merged: [DayDate: (fractions: [String], estimated: Bool, deviation: Deviation?, warnings: [String])] = [:]
+        let merged = mergedEvents(schedule)
+        let infos = schedule?.response?.fractions ?? [:]
+        var weeks: [[CalendarDay]] = []
+        var date = start
+        while date <= stop {
+            weeks.append((0..<7).map { offset in
+                let day = date.adding(days: offset)
+                let inMonth = day >= first && day < next
+                return calendarDay(day, entry: inMonth ? merged[day] : nil, inMonth: inMonth, today: today, infos: infos)
+            })
+            date = date.adding(days: 7)
+        }
+        let month = SwedishFormat.monthName(first)
+        return CalendarMonth(
+            heading: CalendarHeading(month: month.prefix(1).uppercased() + month.dropFirst(), year: String(first.year)),
+            offset: monthOffset,
+            weeks: weeks
+        )
+    }
+
+    /// Månaderna som går att bläddra till: från innevarande månad (0) fram till månaden med schemats sista datum.
+    /// Bakåt finns inget, eftersom appen bara har kommande tömningar. Utan kommande datum bara innevarande månad.
+    public static func monthRange(schedule: CachedSchedule?, now: Date) -> ClosedRange<Int> {
+        let today = StockholmClock.today(now: now)
+        guard let last = schedule?.response?.events.map(\.date).max() else { return 0...0 }
+        return 0...max(monthIndex(last) - monthIndex(today), 0)
+    }
+
+    /// Innevarande månad i `Europe/Stockholm` som ett tal, som ändras när dagen går över till en ny månad. Används bara
+    /// för att känna igen månadsbytet.
+    public static func monthID(now: Date) -> Int {
+        monthIndex(StockholmClock.today(now: now))
+    }
+
+    /// Alla kommande hämtningsdagar från och med i dag, i datumordning, för listan som ersätter kalendern vid de största
+    /// textstorlekarna och i en smal vy. Dagar utan kärl tas inte med.
+    public static func upcomingPickupDays(schedule: CachedSchedule?, now: Date) -> [CalendarDay] {
+        let today = StockholmClock.today(now: now)
+        let infos = schedule?.response?.fractions ?? [:]
+        return mergedEvents(schedule)
+            .filter { $0.key >= today && !$0.value.fractions.isEmpty }
+            .sorted { $0.key < $1.key }
+            .map { calendarDay($0.key, entry: $0.value, inMonth: true, today: today, infos: infos) }
+    }
+
+    private typealias MergedEvent = (fractions: [String], estimated: Bool, deviation: Deviation?, warnings: [String])
+
+    private static func mergedEvents(_ schedule: CachedSchedule?) -> [DayDate: MergedEvent] {
+        var merged: [DayDate: MergedEvent] = [:]
         for event in schedule?.response?.events ?? [] {
             var entry = merged[event.date] ?? ([], false, nil, [])
             for id in event.fractions where !entry.fractions.contains(id) { entry.fractions.append(id) }
@@ -149,28 +205,41 @@ public enum WideLayout {
             if let warning = event.warning?.trimmedNonEmpty, !entry.warnings.contains(warning) { entry.warnings.append(warning) }
             merged[event.date] = entry
         }
-        let infos = schedule?.response?.fractions ?? [:]
+        return merged
+    }
 
-        let rows = (0..<max(weeks, 0)).map { week in
-            (0..<7).map { offset -> CalendarDay in
-                let date = start.adding(days: week * 7 + offset)
-                let entry = merged[date]
-                return CalendarDay(
-                    date: date,
-                    label: date.day == 1 ? SwedishFormat.dayMonth(date) : SwedishFormat.dayNumber(date),
-                    isPast: date < today,
-                    isToday: date == today,
-                    estimated: entry?.estimated ?? false,
-                    fractions: (entry?.fractions ?? []).map {
-                        HomeContent.FractionItem(id: $0, info: ScheduleLogic.displayInfo(for: $0, in: infos))
-                    },
-                    // Bara på kommande hämtningsdagar, som adressvyns rader.
-                    deviation: date < today ? nil : entry.flatMap { $0.fractions.isEmpty ? nil : $0.deviation.flatMap(AddressDetail.deviationText) },
-                    warning: date < today ? nil : entry.flatMap { $0.fractions.isEmpty || $0.warnings.isEmpty ? nil : $0.warnings.joined(separator: " ") }
-                )
-            }
-        }
-        return CalendarMonth(title: SwedishFormat.monthName(today).uppercased(), weeks: rows)
+    private static func calendarDay(_ date: DayDate, entry: MergedEvent?, inMonth: Bool, today: DayDate, infos: [String: FractionInfo]) -> CalendarDay {
+        let upcomingPickup = date >= today && !(entry?.fractions.isEmpty ?? true)
+        return CalendarDay(
+            date: date,
+            label: SwedishFormat.dayNumber(date),
+            inMonth: inMonth,
+            isPast: date < today,
+            isToday: date == today,
+            estimated: entry?.estimated ?? false,
+            fractions: (entry?.fractions ?? []).map {
+                HomeContent.FractionItem(id: $0, info: ScheduleLogic.displayInfo(for: $0, in: infos))
+            },
+            // Bara på kommande hämtningsdagar, som adressvyns rader.
+            deviation: upcomingPickup ? entry?.deviation.flatMap(AddressDetail.deviationText) : nil,
+            warning: upcomingPickup && !(entry?.warnings.isEmpty ?? true) ? entry?.warnings.joined(separator: " ") : nil
+        )
+    }
+
+    /// Månaden som antal månader sedan år 0, så att månader kan räknas över årsskiften.
+    private static func monthIndex(_ date: DayDate) -> Int {
+        date.year * 12 + date.month - 1
+    }
+
+    private static func firstOfMonth(_ index: Int) -> DayDate {
+        DayDate(year: index / 12, month: index % 12 + 1, day: 1)
+    }
+
+    /// 0 för måndag till 6 för söndag, i `Europe/Stockholm`.
+    private static func weekdayIndex(_ date: DayDate) -> Int {
+        // Calendar.weekday: 1 är söndag, 2 är måndag.
+        let weekday = StockholmClock.calendar.component(.weekday, from: StockholmClock.date(on: date, minutes: 12 * 60))
+        return (weekday + 5) % 7
     }
 
     // MARK: Hjälten
@@ -213,16 +282,15 @@ public enum WideLayout {
 
     // MARK: Kalendern
 
-    /// Kalenderns rubrik: månaden för i dag, "November", och året, "2026", räknat i `Europe/Stockholm`.
+    /// Kalenderns rubrik: månadens namn, "November", och året, "2026".
     public struct CalendarHeading: Equatable, Sendable {
         public let month: String
         public let year: String
-    }
 
-    public static func calendarHeading(now: Date) -> CalendarHeading {
-        let today = StockholmClock.today(now: now)
-        let month = SwedishFormat.monthName(today)
-        return CalendarHeading(month: month.prefix(1).uppercased() + month.dropFirst(), year: String(today.year))
+        public init(month: String, year: String) {
+            self.month = month
+            self.year = year
+        }
     }
 
     /// Dagens text i cellen, "9", "1 dec", och "ca 12" när datumet är uppskattat.
@@ -246,22 +314,17 @@ public enum WideLayout {
     }
 
     /// Raderna med avvikelse eller varning som står under kalendern, så att inget från adressvyns "Kommande" tappas på
-    /// iPad. Nästa tömning står redan i hjälten och tas inte med. Med är varje sådan dag i kalenderns veckor och de
-    /// datum som "Kommande" visar på iPhone, även när de ligger efter kalendern. `listed` är sant när kalendern är en
-    /// lista som redan visar texterna, och då tas bara dagarna efter kalendern med.
+    /// iPad. Nästa tömning står redan i hjälten och tas inte med. Med är varje sådan dag i den visade månaden, och de
+    /// datum som "Kommande" visar på iPhone, även när de ligger i en annan månad. `listed` är sant när kalendern är en
+    /// lista med alla kommande dagar, som redan visar texterna, och då står inget under den.
     public static func scheduleNotes(detail: AddressDetail, month: CalendarMonth, listed: Bool) -> [AddressDetail.Row] {
-        let lastDay = month.weeks.last?.last?.date
+        guard !listed else { return [] }
+        let shown = Set(month.weeks.joined().filter(\.inMonth).map(\.date))
         let shownOnPhone = Set(detail.upcoming.map(\.date))
         return detail.rows.filter { row in
             guard row.date != detail.next?.date, row.deviation != nil || row.warning != nil else { return false }
-            let inCalendar = lastDay.map { row.date <= $0 } ?? false
-            return listed ? !inCalendar && shownOnPhone.contains(row.date) : inCalendar || shownOnPhone.contains(row.date)
+            return shown.contains(row.date) || shownOnPhone.contains(row.date)
         }
-    }
-
-    /// Hämtningsdagarna från och med i dag, för listan som ersätter kalendern vid de största textstorlekarna.
-    public static func pickupDays(_ month: CalendarMonth) -> [CalendarDay] {
-        month.weeks.flatMap { $0 }.filter { !$0.isPast && !$0.fractions.isEmpty }
     }
 
     /// Datumet i listan, "Mån 9 nov", och "ca mån 9 nov" när det är uppskattat.

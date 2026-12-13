@@ -3,8 +3,8 @@ import SophamtningKit
 import SwiftUI
 
 /// Den stora vyn för den valda adressen på iPad. Överst hemskärmens kort, sedan meddelandet om adressen, hjälten med nästa
-/// tömning, väggkalendern för fem veckor och sist kärlen och påminnelser i två kolumner. Vid de största textstorlekarna blir
-/// kalendern en lista med hämtningsdagarna, och sektionerna står under varandra.
+/// tömning, en månadskalender som bläddras en månad i taget och sist kärlen och påminnelser i två kolumner. Vid de största
+/// textstorlekarna blir kalendern en lista med alla kommande hämtningsdagar, och sektionerna står under varandra.
 struct WideAddressView: View {
     let model: AppModel
     let key: AddressKey
@@ -200,9 +200,8 @@ struct WideAddressView: View {
             MessageCard(style: .warning, icon: "exclamationmark.triangle", title: "Varning från källan", message: warning)
                 .padding(.top, 12)
         }
-        WideCalendar(month: WideLayout.calendar(schedule: model.schedule(for: key), now: model.currentDate, weeks: 5),
-                     heading: WideLayout.calendarHeading(now: model.currentDate),
-                     detail: detail)
+        // En ny vald adress har en egen vy (`.id` i WideHomeView), och börjar alltså på innevarande månad.
+        WideCalendar(schedule: model.schedule(for: key), now: model.currentDate, detail: detail)
             .padding(.top, Self.spacing)
         if detail.hasFullSchedule {
             fullScheduleLink
@@ -401,52 +400,72 @@ private struct WideHero: View {
 
 // MARK: Kalendern
 
-/// Väggkalendern för fem veckor i samma stil som Kalender i iOS: veckodagarna överst och en cell per dag. Hämtningsdagar
-/// har en ljus bakgrund och en liten chip per fraktion. En rad är lika hög som den högsta cellen, så att alla kärl syns.
-/// Vid de största textstorlekarna, och när cellerna blir för smala för kärlens namn, blir den en lista med hämtningsdagarna.
+/// Månadskalendern i samma stil som Kalender i iOS: månaden och året, pilar och I dag, veckodagarna och en cell per dag.
+/// Hämtningsdagar har en ljus bakgrund och en liten chip per fraktion. En rad är lika hög som den högsta cellen, så att
+/// alla kärl syns. Pilarna och ett svep i sidled bläddrar en månad, från innevarande månad fram till månaden med schemats
+/// sista datum. Vid de största textstorlekarna, och när cellerna blir för smala för kärlens namn, blir den en lista med
+/// alla kommande hämtningsdagar, utan bläddring.
 private struct WideCalendar: View {
-    let month: WideLayout.CalendarMonth
-    let heading: WideLayout.CalendarHeading
+    let schedule: CachedSchedule?
+    let now: Date
     /// Adressvyns rader, för avvikelser och varningar under kalendern.
     let detail: AddressDetail
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Kalenderns bredd innanför kanten. Under `gridWidth` ryms inte ett kärls namn i en cell utan att krympas.
     @State private var width: CGFloat = .infinity
+    /// Antal månader efter innevarande månad.
+    @State private var offset = 0
+    /// Hållet som den nya månaden kommer in från.
+    @State private var edge: Edge = .trailing
 
     private static let cellSpacing: CGFloat = 4
     /// Sju celler på minst 88 pt, som rymmer en chip med ikon och namn i full storlek, och mellanrummen.
     private static let gridWidth: CGFloat = 7 * 88 + 6 * cellSpacing
+    /// Så långt ett svep i sidled måste gå för att byta månad.
+    private static let swipeDistance: CGFloat = 60
 
     private var listed: Bool { typeSize.isAccessibilitySize || width < Self.gridWidth }
 
     /// Kalendern, och under den raderna med avvikelse eller varning, som under Kommande på iPhone.
     var body: some View {
+        let range = WideLayout.monthRange(schedule: schedule, now: now)
+        // Schemat kan ha blivit kortare sedan bläddringen.
+        let shown = min(max(offset, range.lowerBound), range.upperBound)
+        let month = WideLayout.calendar(schedule: schedule, now: now, monthOffset: shown)
         let notes = WideLayout.scheduleNotes(detail: detail, month: month, listed: listed)
         VStack(alignment: .leading, spacing: 12) {
-            card
+            card(month: month, range: range)
             if !notes.isEmpty {
                 ScheduleList(rows: notes, shown: true)
             }
         }
+        // Går dagen över till en ny månad visas den nya innevarande månaden.
+        .onChange(of: WideLayout.monthID(now: now)) { offset = 0 }
     }
 
-    private var card: some View {
+    private func card(month: WideLayout.CalendarMonth, range: ClosedRange<Int>) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(heading.month)
+            if listed {
+                Text("Kommande")
                     .font(.ui(22, weight: .heavy, relativeTo: .title2))
                     .foregroundStyle(Color.Theme.text)
-                Spacer(minLength: 8)
-                Text(heading.year)
-                    .font(.ui(15, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Color.Theme.text2)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            if listed {
+                    .accessibilityAddTraits(.isHeader)
                 list
             } else {
-                grid
+                header(month: month, range: range)
+                grid(month)
+                    .id(month.offset)
+                    .transition(reduceMotion ? .opacity : .push(from: edge))
+                    // Ett svep i sidled bläddrar. Ett svep uppåt eller nedåt scrollar sidan som vanligt.
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 24)
+                            .onEnded { value in
+                                let dx = value.translation.width
+                                guard abs(dx) > Self.swipeDistance, abs(dx) > abs(value.translation.height) * 1.5 else { return }
+                                page(to: month.offset + (dx < 0 ? 1 : -1), in: range)
+                            }
+                    )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -455,9 +474,63 @@ private struct WideCalendar: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
+        // Månaden som glider in syns bara inuti kortet.
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private var grid: some View {
+    /// "November 2026" till vänster, och till höger I dag (bara när en annan månad visas) och pilarna, som i Kalender på
+    /// iPad. En pil åt ett håll där det inte finns mer är avstängd.
+    private func header(month: WideLayout.CalendarMonth, range: ClosedRange<Int>) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(month.heading.month)
+                    .font(.ui(22, weight: .heavy, relativeTo: .title2))
+                    .foregroundStyle(Color.Theme.text)
+                Text(month.heading.year)
+                    .font(.ui(15, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(Color.Theme.text2)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            if month.offset != 0 {
+                Button { page(to: 0, in: range) } label: {
+                    Text("I dag")
+                        .font(.ui(15, weight: .heavy, relativeTo: .subheadline))
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .tint(Color.Theme.primary)
+            }
+            chevron("chevron.left", label: "Föregående månad", target: month.offset - 1, range: range)
+            chevron("chevron.right", label: "Nästa månad", target: month.offset + 1, range: range)
+        }
+    }
+
+    private func chevron(_ symbol: String, label: String, target: Int, range: ClosedRange<Int>) -> some View {
+        Button { page(to: target, in: range) } label: {
+            Image(systemName: symbol)
+                .font(.system(.body, weight: .semibold))
+                .frame(width: 20, height: 20)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+        .tint(Color.Theme.primary)
+        .disabled(!range.contains(target))
+        .accessibilityLabel(label)
+    }
+
+    /// Visar månaden `target` månader efter innevarande, om den finns. Den kommer in från höger framåt och från vänster
+    /// bakåt.
+    private func page(to target: Int, in range: ClosedRange<Int>) {
+        let current = min(max(offset, range.lowerBound), range.upperBound)
+        guard target != current, range.contains(target) else { return }
+        edge = target > current ? .trailing : .leading
+        withAnimation(Motion.transition(reduceMotion: reduceMotion)) { offset = target }
+    }
+
+    private func grid(_ month: WideLayout.CalendarMonth) -> some View {
         Grid(horizontalSpacing: Self.cellSpacing, verticalSpacing: Self.cellSpacing) {
             if let first = month.weeks.first {
                 GridRow {
@@ -479,14 +552,16 @@ private struct WideCalendar: View {
                 }
             }
         }
+        // Hela ytan tar emot svepet, även mellan cellerna.
+        .contentShape(Rectangle())
     }
 
-    /// Bara hämtningsdagarna, med datumet och kärlen under varandra, så att inget klipps.
+    /// Alla kommande hämtningsdagar, med datumet och kärlen under varandra, så att inget klipps.
     @ViewBuilder
     private var list: some View {
-        let days = WideLayout.pickupDays(month)
+        let days = WideLayout.upcomingPickupDays(schedule: schedule, now: now)
         if days.isEmpty {
-            Text("Inga hämtningar de närmaste veckorna.")
+            Text("Inga kommande hämtningar.")
                 .font(.ui(17, weight: .semibold, relativeTo: .body))
                 .foregroundStyle(Color.Theme.text2)
         } else {
@@ -525,13 +600,24 @@ private struct WideCalendar: View {
     }
 }
 
-/// En dag i kalendern. I dag har en fylld cirkel bakom numret, och passerade dagar är nedtonade.
+/// En dag i kalendern. I dag har en fylld cirkel bakom numret, och passerade dagar är nedtonade. En dag utanför den visade
+/// månaden står tom, som i Kalender i iOS.
 private struct CalendarCell: View {
     let day: WideLayout.CalendarDay
 
     private var isPickup: Bool { !day.fractions.isEmpty }
 
     var body: some View {
+        if day.inMonth {
+            content
+        } else {
+            Color.clear
+                .frame(maxWidth: .infinity, minHeight: 76)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 number
