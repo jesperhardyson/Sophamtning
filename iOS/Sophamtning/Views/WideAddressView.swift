@@ -37,6 +37,8 @@ struct WideAddressView: View {
             }
         }
         .background(Color.Theme.bg.ignoresSafeArea())
+        // Vyn har inga egna textfält. Tangentbordet för ett ark ändrar inte marginalen eller layouten bakom arket.
+        .ignoresSafeArea(.keyboard)
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { landscape = $0 }
         // Systemets fält: adressens namn som stor rubrik och ···, som i adressvyn.
         .navigationTitle(address?.displayName ?? "")

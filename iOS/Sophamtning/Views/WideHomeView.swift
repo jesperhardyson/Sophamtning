@@ -60,6 +60,8 @@ struct WideHomeView: View {
                 WideEmptyHome(model: model, entrance: entrance, flow: flow)
             }
         }
+        // Hemskärmen har inga egna textfält. Tangentbordet hör till ett ark, och inget bakom arket flyttar sig när det visas.
+        .ignoresSafeArea(.keyboard)
         .homeLifecycle(model: model)
         // Valet följer adressen. Tas den bort, här eller av någon i hushållet, går valet till huvudadressen.
         .onChange(of: model.addresses) { _, addresses in
@@ -340,6 +342,8 @@ private struct WideEmptyHome: View {
                 }
             }
         }
+        // Tangentbordet för ett ark krymper annars höjden, så att stående byter till den liggande layouten.
+        .ignoresSafeArea(.keyboard)
         .background(Color.Theme.bg.ignoresSafeArea())
     }
 
