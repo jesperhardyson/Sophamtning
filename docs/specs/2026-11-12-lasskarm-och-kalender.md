@@ -30,6 +30,7 @@ Stryker "Widgets på låsskärmen" under Inte med i `docs/specs/2026-11-06-ios-a
 - Utan huvudadress, utan schema eller med oläsliga filer: rektangeln och raden säger "Sophämtning" och "Öppna appen", och cirkeln visar bara ikonen. Ett tekniskt fel låter aldrig som att adressen saknas.
 - VoiceOver läser samma mening som den lilla widgeten.
 - Hemskärmens storlekar fungerar redan i StandBy och ändras inte.
+- CarPlay (iOS 26) visar den lilla widgeten, uppskalad och i full färg, utan ändring. Live Activityn har en egen liten layout (`ActivityFamily.small`) för CarPlay och Smart Stack på Apple Watch: datumet med "ca" när det är beräknat och alla fraktioner med färg, ikon och text, men ingen knapp, adress eller varning, eftersom den inte går att trycka på i CarPlay. Fler än fyra fraktioner visas som ikoner med de korta namnen under.
 
 ## 2. Ställ ut kärlen i den mellanstora widgeten
 

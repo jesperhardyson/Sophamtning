@@ -11,7 +11,7 @@ private let activityBackground = Color(red: 0x0F / 255, green: 0x2E / 255, blue:
 struct PickupLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PickupActivityAttributes.self) { context in
-            LockScreenPickup(attributes: context.attributes, content: context.state)
+            PickupActivityView(attributes: context.attributes, content: context.state)
                 .activityBackgroundTint(activityBackground)
                 .activitySystemActionForegroundColor(.white)
                 .environment(\.colorScheme, .dark)
@@ -74,6 +74,89 @@ struct PickupLiveActivity: Widget {
             }
             .keylineTint(ThemeToken.primary.color)
         }
+        // Egen liten layout i CarPlay och i Smart Stack på Apple Watch, i stället för systemets kompakta läge.
+        .supplementalActivityFamilies([.small])
+    }
+}
+
+/// Låsskärmens layout, eller den lilla när systemet ber om `.small`.
+private struct PickupActivityView: View {
+    @Environment(\.activityFamily) private var family
+    let attributes: PickupActivityAttributes
+    let content: PickupActivityContent
+
+    var body: some View {
+        if family == .small {
+            SmallPickup(content: content)
+        } else {
+            LockScreenPickup(attributes: attributes, content: content)
+        }
+    }
+}
+
+/// Den lilla layouten i CarPlay och på Apple Watch. Den läses på avstånd och går inte att trycka på i CarPlay, så den visar bara
+/// när och vilka fraktioner, utan knapp, adress eller varning. Allt det finns på telefonens låsskärm.
+private struct SmallPickup: View {
+    let content: PickupActivityContent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                ActivityGlyph(placedOut: content.placedOut)
+                    .accessibilityHidden(true)
+                Text(content.smallHeadline)
+                    .font(.ui(17, weight: .heavy, relativeTo: .headline))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            SmallFractions(content: content)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(content.smallAccessibilityLabel)
+    }
+}
+
+/// Fraktionerna i den lilla layouten: chips med namn, eller vid många fraktioner ikoner med de korta namnen under.
+private struct SmallFractions: View {
+    let content: PickupActivityContent
+
+    var body: some View {
+        switch content.smallFractions {
+        case .chips(let rows):
+            VStack(alignment: .leading, spacing: ActivityChipMetrics.spacing) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: ActivityChipMetrics.spacing) {
+                        ForEach(row, id: \.id) { fraction in
+                            FractionChip(id: fraction.id, info: info(fraction), compact: true)
+                                .minimumScaleFactor(0.7)
+                        }
+                    }
+                }
+            }
+            // Chipsen är ljusa enligt designen, på den mörka bakgrunden.
+            .environment(\.colorScheme, .light)
+        case .icons(let fractions, let names):
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    ForEach(fractions, id: \.id) { fraction in
+                        FractionIconView(id: fraction.id, info: info(fraction), size: 22)
+                    }
+                }
+                .environment(\.colorScheme, .light)
+                Text(names)
+                    .font(.ui(13, weight: .bold, relativeTo: .footnote))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+    }
+
+    private func info(_ fraction: ActivityFraction) -> FractionInfo {
+        FractionInfo(name: fraction.short, short: fraction.short, color: fraction.color, icon: fraction.icon)
     }
 }
 
@@ -245,6 +328,23 @@ private let placedOutSixFractions = sixFractions.markedPlacedOut(detail: "av Sof
         .background(activityBackground)
         .environment(\.colorScheme, .dark)
 }
+
+private func smallPreview(_ content: PickupActivityContent) -> some View {
+    SmallPickup(content: content)
+        .frame(width: 170, height: 84)
+        .background(activityBackground)
+        .environment(\.colorScheme, .dark)
+}
+
+private let twoFractions = PickupActivityContent(
+    addressName: "Hemma", dateText: "Måndag 9 november", shortDateText: "Mån 9 nov",
+    fractions: [("rest", "Rest"), ("mat", "Mat")].map { ActivityFraction(id: $0.0, name: $0.1, short: $0.1, color: "#111111", icon: "trash-2") },
+    estimated: true, warning: nil
+)
+
+#Preview("Liten, två fraktioner") { smallPreview(twoFractions) }
+#Preview("Liten, sex fraktioner") { smallPreview(sixFractions) }
+#Preview("Liten, utställda") { smallPreview(twoFractions.markedPlacedOut()) }
 
 // Kortet är telefonens bredd minus 30 pt i marginaler.
 #Preview("Sex fraktioner, 375 pt") { lockPreview(width: 345) }
