@@ -62,7 +62,7 @@ struct SophamtningApp: App {
 
     var body: some Scene {
         WindowGroup {
-            HomeView(model: model, entrance: entrance, onEntranceFinished: { entrance.finish() })
+            RootLayout(model: model, entrance: entrance, onEntranceFinished: { entrance.finish() })
                 .environment(\.entranceEnabled, !StartIntroState.skipsIntro)
                 .environment(\.cloudHousehold, services?.cloud)
                 .onChange(of: scenePhase, initial: true) { _, phase in services?.sceneDidChange(to: phase) }

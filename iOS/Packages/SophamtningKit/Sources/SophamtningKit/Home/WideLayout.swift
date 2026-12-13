@@ -21,6 +21,42 @@ public enum WideLayout {
         return addresses.first(where: { $0.key == key })?.displayName
     }
 
+    /// Kortets rubrik med adressens namn först, "Stugan: Välj område igen", när kortet gäller en annan adress än den valda.
+    public static func cardTitle(_ title: String, addressName: String?) -> String {
+        guard let addressName, !addressName.isEmpty else { return title }
+        return "\(addressName): \(title)"
+    }
+
+    /// Nyckeln som den valda adressen sparas under i scenen. Den används bara för att känna igen adressen igen, och
+    /// tolkas aldrig.
+    public static func storageID(for key: AddressKey) -> String {
+        key.fileName
+    }
+
+    /// Den sparade adressen med nyckeln från `storageID(for:)`, annars `initialSelection`. En adress som har tagits bort
+    /// ger alltså huvudadressen, och aldrig ett tomt val när det finns adresser.
+    public static func restoredSelection(storageID: String, addresses: [SavedAddress]) -> AddressKey? {
+        let stored = addresses.first { !storageID.isEmpty && Self.storageID(for: $0.key) == storageID }?.key
+        return validSelection(stored, addresses: addresses)
+    }
+
+    /// Datumkolumnen i sidopanelens rad: veckodagen kort i versaler och dagens nummer, "MÅN" och "9".
+    public struct SidebarDate: Equatable, Sendable {
+        public let weekday: String
+        public let day: String
+
+        public init(weekday: String, day: String) {
+            self.weekday = weekday
+            self.day = day
+        }
+    }
+
+    /// Datumkolumnen för nästa tömning, räknad ur schemat i `Europe/Stockholm`. Utan kommande tömning finns ingen.
+    public static func sidebarDate(for status: HomeContent.Status) -> SidebarDate? {
+        guard case .upcoming(let pickup) = status else { return nil }
+        return SidebarDate(weekday: SwedishFormat.shortWeekday(pickup.date).uppercased(), day: SwedishFormat.dayNumber(pickup.date))
+    }
+
     /// En månadsvy med veckor från måndag till söndag.
     public struct CalendarMonth: Equatable, Sendable {
         /// Månaden för i dag i versaler, "NOVEMBER".

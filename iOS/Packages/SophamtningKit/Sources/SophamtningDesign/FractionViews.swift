@@ -126,6 +126,34 @@ public struct FractionChip: View {
     }
 }
 
+/// Fraktionens ikon och korta namn i fraktionens färg, utan bakgrund. För sidopanelens rader på iPad, där chipsen står
+/// tätt. VoiceOver läser hela namnet.
+public struct FractionMark: View {
+    let style: FractionStyle
+    @ScaledMetric(relativeTo: .caption) private var iconSize: CGFloat = 18
+
+    public init(id: String, info: FractionInfo) {
+        style = FractionStyle(id: id, info: info)
+    }
+
+    public var body: some View {
+        HStack(spacing: 4) {
+            Image(style.iconName, bundle: .module)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
+                .accessibilityHidden(true)
+            Text(style.shortName)
+                .font(.ui(12, weight: .bold, relativeTo: .caption))
+                .lineLimit(1)
+        }
+        .foregroundStyle(style.foreground)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(style.name)
+    }
+}
+
 #Preview("Fraktioner") {
     let ids = ["rest", "mat", "papper", "plast", "glas", "metall", "tidningar", "karl", "tradgard"]
     VStack(alignment: .leading, spacing: 12) {

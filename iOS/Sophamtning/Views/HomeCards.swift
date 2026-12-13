@@ -141,9 +141,22 @@ struct HomeCards: View {
     let flow: HomeSheetFlow
     /// Huvudadressen, som "Vill du bli påmind?" gäller.
     let primaryKey: AddressKey
+    /// Den valda adressen i den breda layouten. Ett kort för en annan adress nämner då adressens namn. På iPhone står alla
+    /// kort på hemskärmen, och inget kort behöver nämna sin adress.
+    var selection: Selection = .none
     let onOpenLink: (WebLink) -> Void
 
+    enum Selection: Equatable {
+        case none
+        case selected(AddressKey?)
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Sant när minst ett kort visas.
+    static func hasCards(_ model: AppModel) -> Bool {
+        !model.visibleSourceMessages.isEmpty || !model.visibleAreaChanges.isEmpty || model.showsReminderOffer || model.householdMembersText != nil
+    }
 
     var body: some View {
         ForEach(model.visibleSourceMessages) { item in
@@ -154,7 +167,7 @@ struct HomeCards: View {
             .transition(.opacity)
         }
         ForEach(model.visibleAreaChanges) { card in
-            AreaChangeCardView(card: card, onChange: {
+            AreaChangeCardView(card: card, addressName: addressName(for: card.address), onChange: {
                 flow.startAreaChange(card, addresses: model.addresses)
             }, onClose: card.closable ? {
                 withAnimation(Motion.transition(reduceMotion: reduceMotion)) { dismissAreaMessage(card) }
@@ -164,6 +177,7 @@ struct HomeCards: View {
         }
         if model.showsReminderOffer {
             ReminderOfferCard(
+                addressName: addressName(for: primaryKey),
                 onAccept: { model.toggleNotifications(true, for: primaryKey, onTurnedOn: {}) },
                 onDecline: { withAnimation(Motion.transition(reduceMotion: reduceMotion)) { model.dismissReminderOffer() } }
             )
@@ -181,6 +195,11 @@ struct HomeCards: View {
         }
     }
 
+    private func addressName(for key: AddressKey) -> String? {
+        guard case .selected(let selected) = selection else { return nil }
+        return WideLayout.cardAddressName(for: key, selected: selected, addresses: model.addresses)
+    }
+
     /// Krysset på ett flyttat område stänger bara meddelandet. Det bekräftar inte området.
     private func dismissAreaMessage(_ card: AreaChangeCard) {
         guard let message = card.message else { return }
@@ -191,6 +210,8 @@ struct HomeCards: View {
 /// "Vill du bli påmind?" efter att den första adressen har sparats. Påminnelser är avstängda från början, och kortet
 /// gör valet synligt utan att något schemaläggs förrän användaren trycker **Påminn mig**. Det visas en gång.
 private struct ReminderOfferCard: View {
+    /// Huvudadressens namn, när kortet står vid en annan adress.
+    var addressName: String?
     let onAccept: () -> Void
     let onDecline: () -> Void
 
@@ -198,7 +219,7 @@ private struct ReminderOfferCard: View {
         VStack(alignment: .leading, spacing: 14) {
             Label {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Vill du bli påmind?")
+                    Text(WideLayout.cardTitle("Vill du bli påmind?", addressName: addressName))
                         .font(.ui(18, weight: .heavy, relativeTo: .headline))
                         .foregroundStyle(Color.Theme.text)
                         .accessibilityAddTraits(.isHeader)
@@ -265,6 +286,8 @@ private struct SourceMessageCard: View {
 /// kryss, eftersom det inte går att stänga bort utan att välja nytt.
 private struct AreaChangeCardView: View {
     let card: AreaChangeCard
+    /// Adressens namn, när kortet står vid en annan adress.
+    var addressName: String?
     let onChange: () -> Void
     let onClose: (() -> Void)?
 
@@ -272,7 +295,7 @@ private struct AreaChangeCardView: View {
         MessageCard(
             style: .neutral,
             icon: "map",
-            title: card.title,
+            title: WideLayout.cardTitle(card.title, addressName: addressName),
             message: card.text,
             link: MessageCard.Link(title: card.buttonTitle, isButton: true, open: onChange),
             closeLabel: "Stäng meddelandet",
@@ -325,5 +348,112 @@ private struct HouseholdJoinedCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.Theme.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+// MARK: Tomt läge
+
+/// Det tomma läget utan adresser: kärlet, rubriken, fältet som öppnar adressökningen och frågan om kommunens schema.
+/// Samma på iPhone och i den breda layouten. Delarna kommer in i ordning efter introt.
+struct HomeEmptyIntro: View {
+    let entrance: StartEntrance
+    let binFirstRound: Date?
+    let onAdd: () -> Void
+    let onKommun: () -> Void
+
+    /// När kärlet i tomt läge och bredvid rubriken spelar sitt första varv: när det har kommit in efter introt, direkt
+    /// utan start från början, och inte medan korten väntar på introt. Båda står först i inträdet.
+    static func binFirstRound(entrance: StartEntrance, reduceMotion: Bool) -> Date? {
+        if entrance.hidesCards { return nil }
+        guard let begin = entrance.begin else { return .distantPast }
+        return begin.addingTimeInterval(EntranceTimeline.flipDelay(cardIndex: 0, reduceMotion: reduceMotion))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Kärlet spelar ett varv när det har kommit in, och efter introt. Ytan ovanför kärlet är till för fraktionen
+            // som faller, så kärlet står ungefär där logotypen stod.
+            // Pratbubblorna står under kärlet och växer nedåt över rubriken. Ovanför kärlet skulle verktygsfältet dölja dem.
+            BinRoundView(firstRound: binFirstRound, bubblePlacement: .belowBin)
+                .frame(maxWidth: .infinity)
+                .padding(.top, -24)
+                .padding(.bottom, 33)
+                .cardEntrance(shown: !entrance.hidesCards, index: 0)
+                // Pratbubblorna står framför rubriken.
+                .zIndex(1)
+            Text("När töms dina kärl?")
+                .font(.brand(34, relativeTo: .largeTitle))
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(Color.Theme.text)
+                .accessibilityAddTraits(.isHeader)
+                .cardEntrance(shown: !entrance.hidesCards, index: 1)
+            Text("Skriv in din adress så ser du vilka kärl som töms och när. Inget konto behövs.")
+                .font(.ui(18, weight: .semibold, relativeTo: .body))
+                .foregroundStyle(Color.Theme.text2)
+                .padding(.top, 14)
+                .cardEntrance(shown: !entrance.hidesCards, index: 1)
+            // Fältet öppnar adressökningen.
+            Button(action: onAdd) {
+                HStack(spacing: 12) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(.body))
+                        .accessibilityHidden(true)
+                    Text("Gata och husnummer")
+                        .font(.ui(18, weight: .semibold, relativeTo: .body))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Color.Theme.text2)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 48)
+                .background(Color.Theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.Theme.border))
+            }
+            .buttonStyle(.pressable)
+            .padding(.top, 24)
+            .cardEntrance(shown: !entrance.hidesCards, index: 2)
+            Label {
+                Text("Adressen sparas bara i din telefon.")
+                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+            } icon: {
+                Image(systemName: "checkmark.shield")
+            }
+            .foregroundStyle(Color.Theme.brandText)
+            .padding(.top, 16)
+            .cardEntrance(shown: !entrance.hidesCards, index: 3)
+            Button(action: onKommun) {
+                HStack(spacing: 14) {
+                    Image(systemName: "map")
+                        .font(.system(.title3, weight: .semibold))
+                        .foregroundStyle(Color.Theme.brandText)
+                        .frame(width: 44, height: 44)
+                        .background(Color.Theme.brandSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .accessibilityHidden(true)
+                    Text("Finns min kommuns hämtningsschema?")
+                        .font(.ui(18, weight: .heavy, relativeTo: .headline))
+                        .foregroundStyle(Color.Theme.text)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .foregroundStyle(Color.Theme.text2)
+                        .accessibilityHidden(true)
+                }
+                .padding(14)
+                .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
+            }
+            .buttonStyle(.pressable)
+            .padding(.top, 20)
+            .cardEntrance(shown: !entrance.hidesCards, index: 4)
+        }
+    }
+}
+
+/// Raden om att appen är inofficiell, sist på hemskärmen.
+struct HomeDisclaimer: View {
+    var body: some View {
+        Text("Inofficiell app, inte kopplad till någon kommun. Vid avvikelser gäller kommunens information.")
+            .font(.ui(15, weight: .semibold, relativeTo: .footnote))
+            .foregroundStyle(Color.Theme.text2)
+            .padding(.top, 32)
     }
 }

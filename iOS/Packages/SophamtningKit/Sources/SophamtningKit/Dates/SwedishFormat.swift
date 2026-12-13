@@ -59,6 +59,11 @@ public enum SwedishFormat {
         shortMonths[day.month - 1].uppercased()
     }
 
+    /// Veckodagen kort, "mån".
+    public static func shortWeekday(_ day: DayDate) -> String {
+        shortWeekdays[weekdayIndex(day)]
+    }
+
     /// "Mån 9 nov".
     public static func shortDate(_ day: DayDate) -> String {
         let weekday = shortWeekdays[weekdayIndex(day)]

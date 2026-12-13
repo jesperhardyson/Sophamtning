@@ -119,3 +119,64 @@ private func days(_ month: WideLayout.CalendarMonth) -> [WideLayout.CalendarDay]
     #expect(all.first(where: \.isToday)?.date == DayDate("2026-11-06"))
     #expect(all.first(where: { $0.date == DayDate("2026-11-09") })?.fractions.map(\.id) == ["rest"])
 }
+
+// MARK: Kortens rubrik
+
+@Test func testKortetsRubrikNamnerAnnanAdress() {
+    #expect(WideLayout.cardTitle("Välj område igen", addressName: "Stugan") == "Stugan: Välj område igen")
+    #expect(WideLayout.cardTitle("Välj område igen", addressName: nil) == "Välj område igen")
+    #expect(WideLayout.cardTitle("Välj område igen", addressName: "") == "Välj område igen")
+}
+
+// MARK: Valet i scenen
+
+@Test func testSparatValAterstallsMedSinNyckel() {
+    let list = [address("a", primary: true), address("b")]
+    let stored = WideLayout.storageID(for: key("b"))
+    #expect(WideLayout.restoredSelection(storageID: stored, addresses: list) == key("b"))
+}
+
+@Test func testSparatValForBorttagenAdressGerHuvudadressen() {
+    let stored = WideLayout.storageID(for: key("b"))
+    #expect(WideLayout.restoredSelection(storageID: stored, addresses: [address("a"), address("c", primary: true)]) == key("c"))
+    #expect(WideLayout.restoredSelection(storageID: "", addresses: [address("a"), address("c", primary: true)]) == key("c"))
+    #expect(WideLayout.restoredSelection(storageID: stored, addresses: []) == nil)
+}
+
+@Test func testNyckelnArSammaForSammaAdress() {
+    #expect(WideLayout.storageID(for: key("a")) == WideLayout.storageID(for: key("a")))
+    #expect(WideLayout.storageID(for: key("a")) != WideLayout.storageID(for: key("b")))
+}
+
+// MARK: Sidopanelens datum
+
+private func entry(_ events: [PickupEvent], at iso: String) throws -> HomeContent.Entry {
+    let home = address("a", name: "Hemma", primary: true)
+    let content = HomeContent.make(addresses: [home], schedules: [home.key: try schedule(events)], settings: ReminderSettings(), now: noon(iso))
+    return try #require(content.primary)
+}
+
+@Test func testSidopanelensDatumArNastaTomning() throws {
+    let row = try entry([event("2026-11-09", ["rest"]), event("2026-11-12", ["papper"])], at: "2026-11-06")
+    #expect(WideLayout.sidebarDate(for: row.status) == WideLayout.SidebarDate(weekday: "MÅN", day: "9"))
+}
+
+@Test func testSidopanelensDatumTorsdagOchUppskattat() throws {
+    let row = try entry([event("2026-11-12", ["papper"], estimated: true)], at: "2026-11-06")
+    #expect(WideLayout.sidebarDate(for: row.status) == WideLayout.SidebarDate(weekday: "TORS", day: "12"))
+    #expect(row.summary.hasPrefix("ca "))
+}
+
+@Test func testSidopanelensDatumRaknasISverige() throws {
+    // 23:30 UTC den 8 november är redan den 9 november i Stockholm, så tömningen den 9:e är i dag.
+    let home = address("a", name: "Hemma", primary: true)
+    let late = try #require(ISO8601DateFormatter().date(from: "2026-11-08T23:30:00Z"))
+    let content = HomeContent.make(addresses: [home], schedules: [home.key: try schedule([event("2026-11-09", ["rest"])])], settings: ReminderSettings(), now: late)
+    let row = try #require(content.primary)
+    #expect(WideLayout.sidebarDate(for: row.status) == WideLayout.SidebarDate(weekday: "MÅN", day: "9"))
+}
+
+@Test func testSidopanelenUtanKommandeHarInteDatum() throws {
+    let row = try entry([event("2026-11-01", ["rest"])], at: "2026-11-06")
+    #expect(WideLayout.sidebarDate(for: row.status) == nil)
+}

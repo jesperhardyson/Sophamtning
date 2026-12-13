@@ -287,94 +287,15 @@ struct HomeView: View {
     /// När kärlet i tomt läge och bredvid rubriken spelar sitt första varv: när det har kommit in efter introt, direkt
     /// utan start från början, och inte medan korten väntar på introt. Båda står först i inträdet.
     private var binFirstRound: Date? {
-        if entrance.hidesCards { return nil }
-        guard let begin = entrance.begin else { return .distantPast }
-        return begin.addingTimeInterval(EntranceTimeline.flipDelay(cardIndex: 0, reduceMotion: reduceMotion))
+        HomeEmptyIntro.binFirstRound(entrance: entrance, reduceMotion: reduceMotion)
     }
 
     private var empty: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Kärlet spelar ett varv när det har kommit in, och efter introt. Ytan ovanför kärlet är till för fraktionen
-            // som faller, så kärlet står ungefär där logotypen stod.
-            // Pratbubblorna står under kärlet och växer nedåt över rubriken. Ovanför kärlet skulle verktygsfältet dölja dem.
-            BinRoundView(firstRound: binFirstRound, bubblePlacement: .belowBin)
-                .frame(maxWidth: .infinity)
-                .padding(.top, -24)
-                .padding(.bottom, 33)
-                .cardEntrance(shown: !entrance.hidesCards, index: 0)
-                // Pratbubblorna står framför rubriken.
-                .zIndex(1)
-            Text("När töms dina kärl?")
-                .font(.brand(34, relativeTo: .largeTitle))
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(Color.Theme.text)
-                .accessibilityAddTraits(.isHeader)
-                .cardEntrance(shown: !entrance.hidesCards, index: 1)
-            Text("Skriv in din adress så ser du vilka kärl som töms och när. Inget konto behövs.")
-                .font(.ui(18, weight: .semibold, relativeTo: .body))
-                .foregroundStyle(Color.Theme.text2)
-                .padding(.top, 14)
-                .cardEntrance(shown: !entrance.hidesCards, index: 1)
-            // Fältet öppnar adressökningen.
-            Button { flow.sheet = .add } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(.body))
-                        .accessibilityHidden(true)
-                    Text("Gata och husnummer")
-                        .font(.ui(18, weight: .semibold, relativeTo: .body))
-                    Spacer(minLength: 0)
-                }
-                .foregroundStyle(Color.Theme.text2)
-                .padding(.horizontal, 18)
-                .frame(minHeight: 48)
-                .background(Color.Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.Theme.border))
-            }
-            .buttonStyle(.pressable)
-            .padding(.top, 24)
-            .cardEntrance(shown: !entrance.hidesCards, index: 2)
-            Label {
-                Text("Adressen sparas bara i din telefon.")
-                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-            } icon: {
-                Image(systemName: "checkmark.shield")
-            }
-            .foregroundStyle(Color.Theme.brandText)
-            .padding(.top, 16)
-            .cardEntrance(shown: !entrance.hidesCards, index: 3)
-            Button { flow.sheet = .kommun } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "map")
-                        .font(.system(.title3, weight: .semibold))
-                        .foregroundStyle(Color.Theme.brandText)
-                        .frame(width: 44, height: 44)
-                        .background(Color.Theme.brandSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .accessibilityHidden(true)
-                    Text("Finns min kommuns hämtningsschema?")
-                        .font(.ui(18, weight: .heavy, relativeTo: .headline))
-                        .foregroundStyle(Color.Theme.text)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(Color.Theme.text2)
-                        .accessibilityHidden(true)
-                }
-                .padding(14)
-                .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
-            }
-            .buttonStyle(.pressable)
-            .padding(.top, 20)
-            .cardEntrance(shown: !entrance.hidesCards, index: 4)
-        }
+        HomeEmptyIntro(entrance: entrance, binFirstRound: binFirstRound, onAdd: { flow.sheet = .add }, onKommun: { flow.sheet = .kommun })
     }
 
     private var disclaimer: some View {
-        Text("Inofficiell app, inte kopplad till någon kommun. Vid avvikelser gäller kommunens information.")
-            .font(.ui(15, weight: .semibold, relativeTo: .footnote))
-            .foregroundStyle(Color.Theme.text2)
-            .padding(.top, 32)
+        HomeDisclaimer()
     }
 }
 
