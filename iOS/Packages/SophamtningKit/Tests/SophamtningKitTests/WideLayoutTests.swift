@@ -328,22 +328,44 @@ private func entry(_ events: [PickupEvent], at iso: String) throws -> HomeConten
     #expect(WideLayout.accessibilityLabel(today) == "I dag, fredag 6 november")
 }
 
-@Test func testKalenderListanHarAllaKommandeHamtningsdagar() throws {
-    // Alla kommande, även långt efter innevarande månad, och i datumordning. Passerade dagar och dagar utan kärl tas inte med.
-    let s = try schedule([
+@Test func testKalenderListanHarSammaDagarSomKommandePaIphone() throws {
+    // Nästa tömning står i hjälten. Listan har sedan lika många dagar som Kommande på iPhone, och Hela schemat resten.
+    let events = [
         event("2027-04-12", ["mat"]),
         event("2026-11-03", ["rest"]),
         event("2026-11-09", ["rest"]),
         event("2026-11-12", ["papper"], estimated: true),
-        noted("2026-11-20", [], warning: "Ingen hämtning"),
         event("2026-11-06", ["glas"]),
-    ])
-    let list = WideLayout.upcomingPickupDays(schedule: s, now: noon("2026-11-06"))
-    #expect(list.map(\.date.iso) == ["2026-11-06", "2026-11-09", "2026-11-12", "2027-04-12"])
-    #expect(list.map(WideLayout.listDate) == ["Fre 6 nov", "Mån 9 nov", "ca tors 12 nov", "Mån 12 apr"])
-    #expect(list.first?.isToday == true)
-    #expect(list.allSatisfy { $0.inMonth })
-    #expect(WideLayout.upcomingPickupDays(schedule: nil, now: noon("2026-11-06")).isEmpty)
+        event("2026-11-16", ["rest", "mat"]),
+    ]
+    let d = try detail(events, at: "2026-11-06")
+    let list = WideLayout.listedDays(detail: d, schedule: try schedule(events), now: noon("2026-11-06"))
+    #expect(list.count == AddressDetail.upcomingCount)
+    #expect(list.map(\.date) == d.upcoming.map(\.date))
+    #expect(list.map(\.date.iso) == ["2026-11-09", "2026-11-12", "2026-11-16"])
+    #expect(list.map(WideLayout.listDate) == ["Mån 9 nov", "ca tors 12 nov", "Mån 16 nov"])
+    #expect(list.last?.fractions.map(\.id) == ["rest", "mat"])
+    #expect(list.allSatisfy { $0.inMonth && !$0.isPast })
+    #expect(d.hasFullSchedule)
+}
+
+@Test func testKalenderListanUtanFlerDatumArTom() throws {
+    // Bara nästa tömning: den står i hjälten, och listan är tom, som Kommande på iPhone.
+    let events = [event("2026-11-09", ["rest"])]
+    let d = try detail(events, at: "2026-11-06")
+    #expect(WideLayout.listedDays(detail: d, schedule: try schedule(events), now: noon("2026-11-06")).isEmpty)
+}
+
+@Test func testKalenderListanHarAvvikelseOchVarning() throws {
+    let events = [
+        event("2026-11-09", ["rest"]),
+        noted("2026-11-17", ["mat"], from: "2026-11-16"),
+        noted("2026-11-23", ["rest"], warning: "Vägarbete"),
+    ]
+    let d = try detail(events, at: "2026-11-06")
+    let list = WideLayout.listedDays(detail: d, schedule: try schedule(events), now: noon("2026-11-06"))
+    #expect(list.map(\.deviation) == ["Flyttad från mån 16 nov", nil])
+    #expect(list.map(\.warning) == [nil, "Vägarbete"])
 }
 
 // MARK: Avvikelser och varningar

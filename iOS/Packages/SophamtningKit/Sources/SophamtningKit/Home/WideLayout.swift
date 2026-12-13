@@ -182,15 +182,15 @@ public enum WideLayout {
         monthIndex(StockholmClock.today(now: now))
     }
 
-    /// Alla kommande hämtningsdagar från och med i dag, i datumordning, för listan som ersätter kalendern vid de största
-    /// textstorlekarna och i en smal vy. Dagar utan kärl tas inte med.
-    public static func upcomingPickupDays(schedule: CachedSchedule?, now: Date) -> [CalendarDay] {
+    /// Dagarna i listan som ersätter kalendern vid de största textstorlekarna och i en smal vy: samma datum som under
+    /// Kommande i adressvyn på iPhone (`AddressDetail.upcoming`), alltså de närmaste efter nästa tömning, som står i
+    /// hjälten. Resten nås med länken Hela schemat. Kärlen, "ca", avvikelsen och varningen räknas ur schemat som i
+    /// kalendern.
+    public static func listedDays(detail: AddressDetail, schedule: CachedSchedule?, now: Date) -> [CalendarDay] {
         let today = StockholmClock.today(now: now)
+        let merged = mergedEvents(schedule)
         let infos = schedule?.response?.fractions ?? [:]
-        return mergedEvents(schedule)
-            .filter { $0.key >= today && !$0.value.fractions.isEmpty }
-            .sorted { $0.key < $1.key }
-            .map { calendarDay($0.key, entry: $0.value, inMonth: true, today: today, infos: infos) }
+        return detail.upcoming.map { calendarDay($0.date, entry: merged[$0.date], inMonth: true, today: today, infos: infos) }
     }
 
     private typealias MergedEvent = (fractions: [String], estimated: Bool, deviation: Deviation?, warnings: [String])
@@ -316,7 +316,7 @@ public enum WideLayout {
     /// Raderna med avvikelse eller varning som står under kalendern, så att inget från adressvyns "Kommande" tappas på
     /// iPad. Nästa tömning står redan i hjälten och tas inte med. Med är varje sådan dag i den visade månaden, och de
     /// datum som "Kommande" visar på iPhone, även när de ligger i en annan månad. `listed` är sant när kalendern är en
-    /// lista med alla kommande dagar, som redan visar texterna, och då står inget under den.
+    /// lista med samma dagar som "Kommande", som redan visar texterna, och då står inget under den.
     public static func scheduleNotes(detail: AddressDetail, month: CalendarMonth, listed: Bool) -> [AddressDetail.Row] {
         guard !listed else { return [] }
         let shown = Set(month.weeks.joined().filter(\.inMonth).map(\.date))

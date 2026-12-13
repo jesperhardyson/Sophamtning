@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Den stora vyn för den valda adressen på iPad. Överst hemskärmens kort, sedan meddelandet om adressen, hjälten med nästa
 /// tömning, en månadskalender som bläddras en månad i taget och sist kärlen och påminnelser i två kolumner. Vid de största
-/// textstorlekarna blir kalendern en lista med alla kommande hämtningsdagar, och sektionerna står under varandra.
+/// textstorlekarna blir kalendern en lista med de närmaste hämtningsdagarna, och sektionerna står under varandra.
 struct WideAddressView: View {
     let model: AppModel
     let key: AddressKey
@@ -404,7 +404,7 @@ private struct WideHero: View {
 /// Hämtningsdagar har en ljus bakgrund och en liten chip per fraktion. En rad är lika hög som den högsta cellen, så att
 /// alla kärl syns. Pilarna och ett svep i sidled bläddrar en månad, från innevarande månad fram till månaden med schemats
 /// sista datum. Vid de största textstorlekarna, och när cellerna blir för smala för kärlens namn, blir den en lista med
-/// alla kommande hämtningsdagar, utan bläddring.
+/// samma dagar som Kommande i adressvyn på iPhone, utan bläddring. Resten nås med länken Hela schemat.
 private struct WideCalendar: View {
     let schedule: CachedSchedule?
     let now: Date
@@ -434,8 +434,12 @@ private struct WideCalendar: View {
         let shown = min(max(offset, range.lowerBound), range.upperBound)
         let month = WideLayout.calendar(schedule: schedule, now: now, monthOffset: shown)
         let notes = WideLayout.scheduleNotes(detail: detail, month: month, listed: listed)
+        let days = WideLayout.listedDays(detail: detail, schedule: schedule, now: now)
         VStack(alignment: .leading, spacing: 12) {
-            card(month: month, range: range)
+            // Som Kommande på iPhone: utan fler datum än nästa tömning, som står i hjälten, står ingen lista.
+            if !(listed && days.isEmpty) {
+                card(month: month, range: range, days: days)
+            }
             if !notes.isEmpty {
                 ScheduleList(rows: notes, shown: true)
             }
@@ -444,14 +448,14 @@ private struct WideCalendar: View {
         .onChange(of: WideLayout.monthID(now: now)) { offset = 0 }
     }
 
-    private func card(month: WideLayout.CalendarMonth, range: ClosedRange<Int>) -> some View {
+    private func card(month: WideLayout.CalendarMonth, range: ClosedRange<Int>, days: [WideLayout.CalendarDay]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if listed {
                 Text("Kommande")
                     .font(.ui(22, weight: .heavy, relativeTo: .title2))
                     .foregroundStyle(Color.Theme.text)
                     .accessibilityAddTraits(.isHeader)
-                list
+                list(days)
             } else {
                 header(month: month, range: range)
                 grid(month)
@@ -556,45 +560,37 @@ private struct WideCalendar: View {
         .contentShape(Rectangle())
     }
 
-    /// Alla kommande hämtningsdagar, med datumet och kärlen under varandra, så att inget klipps.
-    @ViewBuilder
-    private var list: some View {
-        let days = WideLayout.upcomingPickupDays(schedule: schedule, now: now)
-        if days.isEmpty {
-            Text("Inga kommande hämtningar.")
-                .font(.ui(17, weight: .semibold, relativeTo: .body))
-                .foregroundStyle(Color.Theme.text2)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
-                    VStack(alignment: .leading, spacing: 8) {
-                        if index > 0 { ResultDivider().padding(.bottom, 4) }
-                        Text(WideLayout.listDate(day))
-                            .font(.ui(17, weight: .heavy, relativeTo: .headline))
-                            .foregroundStyle(Color.Theme.text)
-                        FlowLayout(spacing: 8) {
-                            ForEach(day.fractions) { fraction in
-                                FractionChip(id: fraction.id, info: fraction.info)
-                            }
-                        }
-                        // Som raderna under Kommande på iPhone.
-                        if let deviation = day.deviation {
-                            Text(deviation)
-                                .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-                                .foregroundStyle(Color.Theme.warn)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        if let warning = day.warning {
-                            Label(warning, systemImage: "exclamationmark.triangle")
-                                .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-                                .foregroundStyle(Color.Theme.warn)
-                                .fixedSize(horizontal: false, vertical: true)
+    /// De närmaste dagarna efter nästa tömning, med datumet och kärlen under varandra, så att inget klipps.
+    private func list(_ days: [WideLayout.CalendarDay]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                VStack(alignment: .leading, spacing: 8) {
+                    if index > 0 { ResultDivider().padding(.bottom, 4) }
+                    Text(WideLayout.listDate(day))
+                        .font(.ui(17, weight: .heavy, relativeTo: .headline))
+                        .foregroundStyle(Color.Theme.text)
+                    FlowLayout(spacing: 8) {
+                        ForEach(day.fractions) { fraction in
+                            FractionChip(id: fraction.id, info: fraction.info)
                         }
                     }
-                    .padding(.vertical, 8)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(WideLayout.accessibilityLabel(day))
+                    // Som raderna under Kommande på iPhone.
+                    if let deviation = day.deviation {
+                        Text(deviation)
+                            .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                            .foregroundStyle(Color.Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let warning = day.warning {
+                        Label(warning, systemImage: "exclamationmark.triangle")
+                            .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                            .foregroundStyle(Color.Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .padding(.vertical, 8)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(WideLayout.accessibilityLabel(day))
             }
         }
     }
