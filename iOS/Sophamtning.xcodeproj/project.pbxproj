@@ -41,6 +41,7 @@
 		6CB0D518EF158C1E56685627 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = EBDA7B430B3959E87B85D257 /* PrivacyInfo.xcprivacy */; };
 		6F697F63EA7791EE046A7B30 /* AddressEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC43FD72F1E54258DAD390E6 /* AddressEntity.swift */; };
 		70D62287D693A86FE4D97A29 /* InAppBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD9AF17AB2CEEBC9F01CBDDA /* InAppBrowser.swift */; };
+		71A289273C7D87D283D98913 /* HomeLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F44E5E6272EF736D24743955 /* HomeLifecycle.swift */; };
 		74A4A665F1F1EEE78D8A723A /* ScheduleViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2646AA909312B4395C8FC349 /* ScheduleViews.swift */; };
 		7609E70879B0A5FF6059EDB8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D6B786AF21090DE7863B3899 /* Assets.xcassets */; };
 		76428CC19A4B1E2F47A1C164 /* AddressQuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D5D48B4AB1C6CD1FB0FABE8 /* AddressQuickActions.swift */; };
@@ -54,6 +55,7 @@
 		AA0E47DA8D5C9477DE2D71F3 /* PlaceOutIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A81C18EE5398F719CEC9B2 /* PlaceOutIntent.swift */; };
 		AC45BCF0D2AEDE3ECFA6A102 /* SophamtningKit in Frameworks */ = {isa = PBXBuildFile; productRef = 50F0A16DC6B86080E49E69F0 /* SophamtningKit */; };
 		B68A2D16B04B4C6B70CC2904 /* SophamtningWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C69348837E37C2E78073FA37 /* SophamtningWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B6AE2B35DB08ED6AE9CFAA54 /* HomeCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42956C713617C8A9DE01775D /* HomeCards.swift */; };
 		B6E7E523807050F2DA357FBD /* CloudKitHouseholdSync+Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = B66D004D8D9DDB5EBF3F0DBF /* CloudKitHouseholdSync+Sharing.swift */; };
 		BF551144C52E2958A1E6AFD4 /* HouseholdLinkAcceptance.swift in Sources */ = {isa = PBXBuildFile; fileRef = F69DC44C76EBC1606C489530 /* HouseholdLinkAcceptance.swift */; };
 		C68E547DE6E4F289AE1BBB8C /* LockScreenWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9FBA4BACF91A649CA75104 /* LockScreenWidget.swift */; };
@@ -123,6 +125,7 @@
 		398251C87A41F3B198FCCA12 /* CoreFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreFlowTests.swift; sourceTree = "<group>"; };
 		3A35AF0613A14CB87706AFBF /* MarkPlacedOutIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkPlacedOutIntent.swift; sourceTree = "<group>"; };
 		3F0D4BB96881209C2ACA88F8 /* HouseholdShareAcceptance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseholdShareAcceptance.swift; sourceTree = "<group>"; };
+		42956C713617C8A9DE01775D /* HomeCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCards.swift; sourceTree = "<group>"; };
 		431E60FE0486D9B1CBB6A6C2 /* SophamtningApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SophamtningApp.swift; sourceTree = "<group>"; };
 		43800405B34D1CFF60599619 /* CloudKitHouseholdSync+Legacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CloudKitHouseholdSync+Legacy.swift"; sourceTree = "<group>"; };
 		456CA478F3DAA6359F968AE6 /* LiveActivityScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityScheduler.swift; sourceTree = "<group>"; };
@@ -175,6 +178,7 @@
 		E84FE27AF7781C32C7F5967A /* HouseholdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseholdTests.swift; sourceTree = "<group>"; };
 		EBDA7B430B3959E87B85D257 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F1A81C18EE5398F719CEC9B2 /* PlaceOutIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceOutIntent.swift; sourceTree = "<group>"; };
+		F44E5E6272EF736D24743955 /* HomeLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLifecycle.swift; sourceTree = "<group>"; };
 		F69DC44C76EBC1606C489530 /* HouseholdLinkAcceptance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseholdLinkAcceptance.swift; sourceTree = "<group>"; };
 		F6E97966D4E1386A76326E42 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		F9D38C5B0F1B229E819DFA89 /* AreaPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaPickerView.swift; sourceTree = "<group>"; };
@@ -352,6 +356,8 @@
 				265C8FDFDD3935B303D2B582 /* ChangelogSheet.swift */,
 				05965D9A8E8C367F07C5BD05 /* CloudSharingView.swift */,
 				AAFA1149D9DD5A0692994A23 /* FlowComponents.swift */,
+				42956C713617C8A9DE01775D /* HomeCards.swift */,
+				F44E5E6272EF736D24743955 /* HomeLifecycle.swift */,
 				F6E97966D4E1386A76326E42 /* HomeView.swift */,
 				7D39C512D0EAFE6728D4A9C2 /* HouseholdPlaceOutRow.swift */,
 				672E8B9450E36C4877F1B96E /* HouseholdSheet.swift */,
@@ -541,6 +547,8 @@
 				5BC5A2016F8EB7A3EFE2BB8E /* CloudKitHouseholdSync.swift in Sources */,
 				EDE500B40C9C08F10DB512D3 /* CloudSharingView.swift in Sources */,
 				A6BAB45D43B67C51916D662B /* FlowComponents.swift in Sources */,
+				B6AE2B35DB08ED6AE9CFAA54 /* HomeCards.swift in Sources */,
+				71A289273C7D87D283D98913 /* HomeLifecycle.swift in Sources */,
 				33943D3D10E96911C582FCCD /* HomeView.swift in Sources */,
 				BF551144C52E2958A1E6AFD4 /* HouseholdLinkAcceptance.swift in Sources */,
 				1B2DD25F69CF68CA48C96F60 /* HouseholdPlaceOutRow.swift in Sources */,
