@@ -16,6 +16,8 @@ struct WideHomeView: View {
     @State private var selection: AddressKey?
     @State private var flow = HomeSheetFlow()
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    /// Fönstret är bredare än högt. Då står sidopanelen bredvid den stora vyn, annars över den.
+    @State private var landscape = true
     /// Adressen som står öppen efter ett svep. Bara en åt gången, och scrollning stänger den.
     @State private var openRow: AddressKey?
     /// En länk från ett meddelande, som visas i appens webbvy.
@@ -95,6 +97,12 @@ struct WideHomeView: View {
                 .navigationSplitViewColumnWidth(Self.sidebarWidth)
         } detail: {
             detail(primary: primary)
+        }
+        .navigationSplitViewStyle(SidebarSplitStyle(overlays: !landscape))
+        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide in
+            landscape = wide
+            // Liggande står sidopanelen framme, och stående är den infälld tills den sveps fram, som i Väder.
+            columnVisibility = wide ? .all : .automatic
         }
     }
 
@@ -189,6 +197,25 @@ struct WideHomeView: View {
             onOpenLink: { messageLink = $0 },
             onSearchAgain: { flow.searchAgain(key, addresses: model.addresses) }
         )
+    }
+}
+
+// MARK: Delningen
+
+/// Hur sidopanelen står, som i Väder: liggande bredvid den stora vyn, och stående över den. Över vyn går den att svepa
+/// fram från vänsterkanten och bort åt vänster utanför raderna, eller stänga med ett tryck på den nedtonade vyn.
+/// Systemets standard (`.automatic`) lägger den bredvid även stående på en 13-tums iPad, och en sidopanel bredvid går
+/// varken att svepa bort eller stänga med ett tryck. `.prominentDetail` ensam lägger den över även liggande.
+private struct SidebarSplitStyle: NavigationSplitViewStyle {
+    /// Stående: sidopanelen glider in över den stora vyn.
+    let overlays: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if overlays {
+            ProminentDetailNavigationSplitViewStyle().makeBody(configuration: configuration)
+        } else {
+            BalancedNavigationSplitViewStyle().makeBody(configuration: configuration)
+        }
     }
 }
 
