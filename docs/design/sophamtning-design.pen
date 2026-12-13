@@ -148317,15 +148317,6 @@
                   "fill": "#abcbd2"
                 }
               }
-            },
-            {
-              "id": "IBJJA",
-              "type": "ref",
-              "ref": "MSvJz",
-              "name": "Kalenderbricka",
-              "x": 566,
-              "y": 562,
-              "rotation": -8
             }
           ]
         }
@@ -151650,15 +151641,6 @@
                   "fill": "#abcbd2"
                 }
               }
-            },
-            {
-              "id": "YKkc1",
-              "type": "ref",
-              "ref": "MSvJz",
-              "name": "Kalenderbricka",
-              "x": 70,
-              "y": 323,
-              "rotation": -8
             },
             {
               "type": "frame",
@@ -158673,15 +158655,6 @@
                   "fill": "#abcbd2"
                 }
               }
-            },
-            {
-              "id": "I8QLx",
-              "type": "ref",
-              "ref": "MSvJz",
-              "name": "Kalenderbricka",
-              "x": 566,
-              "y": 562,
-              "rotation": -8
             }
           ]
         }
