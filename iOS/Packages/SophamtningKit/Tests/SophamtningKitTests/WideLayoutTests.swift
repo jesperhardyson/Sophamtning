@@ -528,25 +528,25 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
 // MARK: Svep i kalendern
 
 @Test func testKalendersvepBorjarBaraVagratt() {
-    #expect(WideLayout.monthSwipeBegins(movement: CGSize(width: -20, height: 4)))
-    #expect(WideLayout.monthSwipeBegins(movement: CGSize(width: 20, height: -6)))
+    #expect(WideLayout.monthSwipeBegins(dx: -20, dy: 4))
+    #expect(WideLayout.monthSwipeBegins(dx: 20, dy: -6))
     // Lodrätt, eller snett, lämnas till scrollningen.
-    #expect(!WideLayout.monthSwipeBegins(movement: CGSize(width: 2, height: 30)))
-    #expect(!WideLayout.monthSwipeBegins(movement: CGSize(width: -15, height: 12)))
-    #expect(!WideLayout.monthSwipeBegins(movement: .zero))
+    #expect(!WideLayout.monthSwipeBegins(dx: 2, dy: 30))
+    #expect(!WideLayout.monthSwipeBegins(dx: -15, dy: 12))
+    #expect(!WideLayout.monthSwipeBegins(dx: 0, dy: 0))
 }
 
 @Test func testKalendersvepBytermanadAtRattHall() {
     // Åt vänster är nästa månad, åt höger föregående, som i Kalender.
-    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -120, height: 10), velocity: .zero) == 1)
-    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: 120, height: -10), velocity: .zero) == -1)
+    #expect(WideLayout.monthSwipeStep(dx: -120, dy: 10, velocityX: 0) == 1)
+    #expect(WideLayout.monthSwipeStep(dx: 120, dy: -10, velocityX: 0) == -1)
     // Ett kort svep byter inte, men en snabb snärt gör det.
-    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -30, height: 0), velocity: CGSize(width: -100, height: 0)) == nil)
-    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -30, height: 0), velocity: CGSize(width: -900, height: 0)) == 1)
+    #expect(WideLayout.monthSwipeStep(dx: -30, dy: 0, velocityX: -100) == nil)
+    #expect(WideLayout.monthSwipeStep(dx: -30, dy: 0, velocityX: -900) == 1)
     // En snärt åt andra hållet i slutet ångrar.
-    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -120, height: 0), velocity: CGSize(width: 900, height: 0)) == nil)
+    #expect(WideLayout.monthSwipeStep(dx: -120, dy: 0, velocityX: 900) == nil)
     // Mest lodrätt byter aldrig.
-    #expect(WideLayout.monthSwipeStep(translation: CGSize(width: -80, height: 200), velocity: .zero) == nil)
+    #expect(WideLayout.monthSwipeStep(dx: -80, dy: 200, velocityX: 0) == nil)
 }
 
 // MARK: Sidopanelens korta rad
