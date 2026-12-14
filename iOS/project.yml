@@ -93,8 +93,8 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"  # iPhone och iPad (docs/specs/2026-12-13-ipad.md).
         PRODUCT_BUNDLE_IDENTIFIER: se.hardyson.sophamtning
-        # Appen körs inte som iPhone-app på Mac, den är byggd för iPad.
-        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        # iPad-appen går att installera på Mac med Apple-chip (Designed for iPad).
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
         Release:
