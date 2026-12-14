@@ -560,10 +560,12 @@ private struct WideCalendar: View {
         withAnimation(Motion.transition(reduceMotion: reduceMotion)) { offset = target }
     }
 
+    /// En rad per vecka. Varje rad är lika hög som dagen med flest kärl, och cellerna fyller den. Med `Grid` delades
+    /// höjden lika mellan raderna när cellerna fyllde sin rad, och kärlen på en dag med många hamnade utanför cellen.
     private func grid(_ month: WideLayout.CalendarMonth) -> some View {
-        Grid(horizontalSpacing: Self.cellSpacing, verticalSpacing: Self.cellSpacing) {
+        VStack(spacing: Self.cellSpacing) {
             if let first = month.weeks.first {
-                GridRow {
+                HStack(spacing: Self.cellSpacing) {
                     ForEach(first) { day in
                         Text(SwedishFormat.shortWeekday(day.date).uppercased())
                             .font(.ui(12, weight: .semibold, relativeTo: .caption))
@@ -575,11 +577,13 @@ private struct WideCalendar: View {
                 }
             }
             ForEach(month.weeks.indices, id: \.self) { index in
-                GridRow {
+                HStack(alignment: .top, spacing: Self.cellSpacing) {
                     ForEach(month.weeks[index]) { day in
                         CalendarCell(day: day)
                     }
                 }
+                // Raden får sin idealhöjd, den högsta cellens, och cellerna med `maxHeight: .infinity` fyller den.
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

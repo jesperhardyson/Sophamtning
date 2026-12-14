@@ -161,6 +161,58 @@ final class IPadFlowTests: XCTestCase {
         XCTAssertEqual(heading.label, first, "Ett svep åt höger ska visa föregående månad")
     }
 
+    /// En dag med många kärl får plats i sin cell: raden blir lika hög som dagen med flest kärl, i stället för att alla
+    /// rader blir lika höga och kärlen hamnar utanför cellen.
+    func testAllaKarlRymsICellen() {
+        let start = app.buttons["Gata och husnummer"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "Hittar inte Gata och husnummer")
+        start.tap()
+        let field = app.textFields["Gata och husnummer"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("testgatan 1")
+        let hit = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Testgatan 1")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 10), "Sökningen ska ge träffar")
+        hit.tap()
+        XCTAssertTrue(app.navigationBars["Hemma"].waitForExistence(timeout: 10))
+
+        // Hämtningsdagarna, till exempel "Ca söndag 27 december. Restavfall, Pappersförpackningar, Matavfall".
+        let days = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^.*[0-9]{1,2} [a-zåäö]+\\. .+$"))
+        let next = app.buttons["Nästa månad"]
+        var most = 0
+        // Stående är kalendern smalare och chipsen tar mer plats på höjden.
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(2)
+            scrollTo(next)
+            check(days: days, next: next, most: &most)
+        }
+        XCTAssertGreaterThanOrEqual(most, 3, "Testdatat ska ha en dag med minst tre kärl")
+    }
+
+    /// Kontrollerar hämtningsdagarna i den visade månaden och nästa. Elementets ram omfattar också chips som hamnar
+    /// utanför cellen, så den jämförs med radens andra celler och med samma veckodag veckan efter.
+    private func check(days: XCUIElementQuery, next: XCUIElement, most: inout Int) {
+        for _ in 0..<2 {
+            let cells = days.allElementsBoundByIndex.filter { $0.frame.width < 200 }.map { ($0.label, $0.frame) }
+            for (label, frame) in cells {
+                let parts = label.components(separatedBy: ". ")
+                guard parts.count > 1 else { continue }
+                let count = parts[1].components(separatedBy: ", ").count
+                most = max(most, count)
+                // Varje cell fyller sin rad. En ram som är högre än radens andra celler, eller högre än avståndet till
+                // veckan efter, har chips utanför cellen.
+                let row = cells.map(\.1).filter { abs($0.minY - frame.minY) < 1 }.map(\.height).min() ?? frame.height
+                XCTAssertLessThanOrEqual(frame.height, row + 0.5, "Alla kärl ska rymmas i cellen: \(label)")
+                if let below = cells.map(\.1).filter({ abs($0.minX - frame.minX) < 1 && $0.minY > frame.minY + 1 }).map(\.minY).min() {
+                    XCTAssertLessThanOrEqual(frame.maxY, below, "Alla kärl ska rymmas i cellen: \(label)")
+                }
+            }
+            if next.isEnabled { next.tap() }
+            sleep(1)
+        }
+    }
+
     /// Scrollar den stora vyn tills elementet går att trycka på.
     private func scrollTo(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "Hittar inte \(element)")
