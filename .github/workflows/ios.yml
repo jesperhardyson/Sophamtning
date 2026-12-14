@@ -69,3 +69,12 @@ jobs:
           xcodebuild -project Sophamtning.xcodeproj -scheme Sophamtning \
             -destination "platform=iOS Simulator,name=$NAME" \
             CODE_SIGNING_ALLOWED=NO build
+
+      # Samma konfiguration som arkivet i Release, utan signering. Release-bygget optimerar över modulgränsen, och kan
+      # falla där Debug går igenom (som i 1.5.0, när kompilatorn kraschade på CGSize i SophamtningKit).
+      - name: Bygg appen för release
+        working-directory: iOS
+        run: |
+          xcodebuild -project Sophamtning.xcodeproj -scheme Sophamtning -configuration Release \
+            -destination generic/platform=iOS \
+            CODE_SIGNING_ALLOWED=NO build

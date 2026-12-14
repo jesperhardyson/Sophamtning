@@ -489,7 +489,7 @@ private struct WideCalendar: View {
                 // lodrät scrollning med styrplatta eller mus, scrollar sidan som vanligt, även när det börjar på
                 // kalendern.
                 .gesture(MonthSwipe { translation, velocity in
-                    if let step = WideLayout.monthSwipeStep(translation: translation, velocity: velocity) {
+                    if let step = WideLayout.monthSwipeStep(dx: translation.width, dy: translation.height, velocityX: velocity.width) {
                         page(by: step, in: range)
                     }
                 })
@@ -659,7 +659,7 @@ private struct MonthSwipe: UIGestureRecognizerRepresentable {
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
             let movement = pan.translation(in: pan.view)
-            return WideLayout.monthSwipeBegins(movement: CGSize(width: movement.x, height: movement.y))
+            return WideLayout.monthSwipeBegins(dx: movement.x, dy: movement.y)
         }
 
         /// Scrollvyn och svepet från skärmens kant hindras aldrig.

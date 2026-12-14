@@ -204,27 +204,29 @@ public enum WideLayout {
     }
 
     // MARK: Svep i kalendern
+    //
+    // Rörelsen tas emot som vanliga tal och inte som `CGSize`. Paketet importerar bara Foundation, och i release-bygget
+    // kraschar kompilatorn när appen läser in en funktion här som använder `CGSize` (CGSize.width hittas inte).
 
     /// Hur mycket större den vågräta rörelsen måste vara än den lodräta.
-    private static let swipeRatio: CGFloat = 1.5
+    private static let swipeRatio: Double = 1.5
     /// Så långt ett svep måste gå för att byta månad, om det inte är en snabb snärt.
-    private static let swipeDistance: CGFloat = 60
+    private static let swipeDistance: Double = 60
     /// Hastigheten (pt/s) som byter månad även efter ett kort svep.
-    private static let swipeVelocity: CGFloat = 500
+    private static let swipeVelocity: Double = 500
 
     /// Svepet i sidled börjar bara när rörelsen är tydligt vågrät. Annars får sidan rörelsen och scrollar som vanligt.
-    public static func monthSwipeBegins(movement: CGSize) -> Bool {
-        movement.width != 0 && abs(movement.width) > abs(movement.height) * swipeRatio
+    public static func monthSwipeBegins(dx: Double, dy: Double) -> Bool {
+        dx != 0 && abs(dx) > abs(dy) * swipeRatio
     }
 
     /// Månaderna att bläddra när svepet släpps: 1 åt vänster (nästa månad), -1 åt höger (föregående), som i Kalender,
     /// eller `nil`. Svepet måste vara mest vågrätt och gå långt nog, eller vara en snabb snärt. En snärt åt andra hållet
     /// i slutet ångrar.
-    public static func monthSwipeStep(translation: CGSize, velocity: CGSize) -> Int? {
-        let dx = translation.width
-        guard abs(dx) > abs(translation.height) * swipeRatio else { return nil }
-        let far = abs(dx) > swipeDistance && !(abs(velocity.width) > swipeVelocity && velocity.width.sign != dx.sign)
-        let flick = abs(velocity.width) > swipeVelocity && velocity.width.sign == dx.sign
+    public static func monthSwipeStep(dx: Double, dy: Double, velocityX: Double) -> Int? {
+        guard abs(dx) > abs(dy) * swipeRatio else { return nil }
+        let far = abs(dx) > swipeDistance && !(abs(velocityX) > swipeVelocity && velocityX.sign != dx.sign)
+        let flick = abs(velocityX) > swipeVelocity && velocityX.sign == dx.sign
         guard far || flick else { return nil }
         return dx < 0 ? 1 : -1
     }
