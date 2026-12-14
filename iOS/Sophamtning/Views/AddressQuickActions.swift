@@ -101,7 +101,7 @@ struct AddressQuickActions<Content: View>: View {
 
     /// Valen i ordning, samma som i adressvyn. Live Activity gäller bara huvudadressen.
     private func choices(_ address: SavedAddress) -> [Choice] {
-        AddressAction.choices(isPrimary: address.isPrimary)
+        AddressAction.choices(isPrimary: address.isPrimary, liveActivities: model.liveActivitiesSupported)
     }
 
     /// Samma ordning, texter och ikoner som i adressvyn.

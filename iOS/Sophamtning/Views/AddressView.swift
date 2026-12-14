@@ -383,8 +383,8 @@ struct AddressRemindersSection: View {
                     set: { on in model.toggleNotifications(on, for: key, onTurnedOn: { notificationPulse += 1 }) }
                 )
             )
-            // Live Activity gäller bara huvudadressen.
-            if detail.isPrimary {
+            // Live Activity gäller bara huvudadressen, och finns inte på Mac.
+            if detail.isPrimary && model.liveActivitiesSupported {
                 ResultDivider()
                 LiveActivityToggleRow(model: model, text: detail.liveActivityText)
             }

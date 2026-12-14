@@ -104,12 +104,13 @@ public enum WideLayout {
     }
 
     /// `showsReminders` är den valda adressens `AddressDetail.showsReminders`. `primaryPlaceOutHasContent` säger om
-    /// huvudkortets rad för Utställt har något att visa.
-    public static func topNotices(selected: AddressKey, primary: HomeContent.Entry, showsReminders: Bool, primaryPlaceOutHasContent: Bool) -> TopNotices {
+    /// huvudkortets rad för Utställt har något att visa. `liveActivities` är falskt där appen saknar Live Activities, som
+    /// på Mac.
+    public static func topNotices(selected: AddressKey, primary: HomeContent.Entry, showsReminders: Bool, primaryPlaceOutHasContent: Bool, liveActivities: Bool = true) -> TopNotices {
         let primarySelected = selected == primary.key
         return TopNotices(
             reminderError: !showsReminders,
-            liveActivity: !(primarySelected && showsReminders),
+            liveActivity: liveActivities && !(primarySelected && showsReminders),
             deniedNotifications: !showsReminders && primary.reminder?.showsDeniedNotice == true,
             primaryPlaceOut: !primarySelected && primaryPlaceOutHasContent
         )

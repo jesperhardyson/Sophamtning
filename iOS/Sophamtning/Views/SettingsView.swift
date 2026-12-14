@@ -99,6 +99,28 @@ struct SettingsView: View {
 
     // MARK: Delar
 
+    /// Live Activity: reglaget, när den visas och meddelandena.
+    @ViewBuilder
+    private var liveActivity: some View {
+        heading("Live Activity")
+        VStack(spacing: 0) {
+            LiveActivityToggleRow(model: model, text: AddressDetail.liveActivityText(settings: model.settings))
+            if model.settings.liveActivityOn {
+                ResultDivider()
+                NavigationLink(value: SettingsRoute.liveActivityTiming) {
+                    SettingsRow(title: "Visas från", value: "\(model.settings.liveActivityTiming.title), \(SwedishFormat.clock(minutes: model.settings.liveActivityStartMinutes))")
+                }
+            }
+        }
+        .buttonStyle(.pressable)
+        .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
+        if let primary = model.addresses.first(where: \.isPrimary) {
+            footnote(ReminderSettingsTexts.liveActivityFooter(primary: primary.displayName))
+        }
+        LiveActivityNotices(model: model, edge: .top)
+    }
+
     /// Notiser, Live Activity och Huvudadress, var och en i ett eget kort med en rad under om vad den gäller.
     private var reminders: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -118,23 +140,10 @@ struct SettingsView: View {
             }
             sourceMessages
 
-            heading("Live Activity")
-            VStack(spacing: 0) {
-                LiveActivityToggleRow(model: model, text: AddressDetail.liveActivityText(settings: model.settings))
-                if model.settings.liveActivityOn {
-                    ResultDivider()
-                    NavigationLink(value: SettingsRoute.liveActivityTiming) {
-                        SettingsRow(title: "Visas från", value: "\(model.settings.liveActivityTiming.title), \(SwedishFormat.clock(minutes: model.settings.liveActivityStartMinutes))")
-                    }
-                }
+            // På Mac har iPad-appen inga Live Activities, och avsnittet döljs.
+            if model.liveActivitiesSupported {
+                liveActivity
             }
-            .buttonStyle(.pressable)
-            .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
-            if let primary = model.addresses.first(where: \.isPrimary) {
-                footnote(ReminderSettingsTexts.liveActivityFooter(primary: primary.displayName))
-            }
-            LiveActivityNotices(model: model, edge: .top)
 
             if let primary = model.addresses.first(where: \.isPrimary) {
                 heading("Huvudadress")
@@ -289,7 +298,8 @@ struct LiveActivityNotices: View {
     private var error: String? { showsError ? model.liveActivityError : nil }
 
     var body: some View {
-        if systemOff || error != nil {
+        // Utan Live Activities, som på Mac, finns inget att säga om dem.
+        if model.liveActivitiesSupported && (systemOff || error != nil) {
             VStack(alignment: .leading, spacing: 12) {
                 if systemOff {
                     MessageCard(style: .warning, icon: "bell.slash", title: "Live Activities är avstängda", message: "Du har stängt av dem för Sophämtning i iOS.")

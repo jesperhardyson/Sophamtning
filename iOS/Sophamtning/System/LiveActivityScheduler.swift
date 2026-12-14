@@ -5,6 +5,9 @@ import UIKit
 
 /// Lägger in och tar bort Live Activities hos iOS. Start sker bara när appen inte ligger i bakgrunden.
 struct LiveActivityScheduler: LiveActivityScheduling {
+    /// iPad-appen på Mac med Apple-chip har inga Live Activities.
+    var isSupported: Bool { !ProcessInfo.processInfo.isiOSAppOnMac }
+
     func areEnabled() async -> Bool {
         ActivityAuthorizationInfo().areActivitiesEnabled
     }

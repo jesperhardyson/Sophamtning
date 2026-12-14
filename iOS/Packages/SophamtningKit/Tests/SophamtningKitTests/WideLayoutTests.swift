@@ -515,6 +515,16 @@ private func detail(_ events: [PickupEvent], at iso: String) throws -> AddressDe
         == WideLayout.TopNotices(reminderError: true, liveActivity: true, deniedNotifications: true, primaryPlaceOut: false))
 }
 
+@Test func testMeddelandenOverstUtanLiveActivities() throws {
+    var home = address("a", name: "Hemma", primary: true)
+    home.notificationsOn = true
+    let content = HomeContent.make(addresses: [home, address("b", name: "Stugan")], schedules: [home.key: try schedule([event("2026-11-09", ["rest"])])], settings: ReminderSettings(), now: noon("2026-11-06"), remindersAllowed: false, remindersDenied: true)
+    let primary = try #require(content.primary)
+    // Som på Mac: meddelandena om Live Activity står aldrig överst, men de andra gör det som vanligt.
+    #expect(WideLayout.topNotices(selected: key("b"), primary: primary, showsReminders: false, primaryPlaceOutHasContent: true, liveActivities: false)
+        == WideLayout.TopNotices(reminderError: true, liveActivity: false, deniedNotifications: true, primaryPlaceOut: true))
+}
+
 // MARK: Svep i kalendern
 
 @Test func testKalendersvepBorjarBaraVagratt() {

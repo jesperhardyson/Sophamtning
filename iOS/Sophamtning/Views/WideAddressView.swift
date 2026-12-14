@@ -146,7 +146,8 @@ struct WideAddressView: View {
             selected: key,
             primary: primary,
             showsReminders: detail.showsReminders,
-            primaryPlaceOutHasContent: primary.household.map(HouseholdPlaceOutRow.hasContent) ?? false
+            primaryPlaceOutHasContent: primary.household.map(HouseholdPlaceOutRow.hasContent) ?? false,
+            liveActivities: model.liveActivitiesSupported
         )
     }
 
