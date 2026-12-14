@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/jesperhardyson/Sophamtning/compare/ios-v1.5.0...ios-v1.5.1) (2026-12-14)
+
+
+### Rättat
+
+* Release-bygget för iOS kraschade i kompilatorn ([#114](https://github.com/jesperhardyson/Sophamtning/issues/114)) ([6d5d41c](https://github.com/jesperhardyson/Sophamtning/commit/6d5d41cf54a6b8b5fd2e1d8ba7bcf000a0c3aa4e))
+
 ## [1.5.0](https://github.com/jesperhardyson/Sophamtning/compare/ios-v1.4.0...ios-v1.5.0) (2026-12-14)
 
 
