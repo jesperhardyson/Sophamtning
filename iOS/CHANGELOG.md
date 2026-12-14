@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/jesperhardyson/Sophamtning/compare/ios-v1.4.0...ios-v1.5.0) (2026-12-14)
+
+
+### Nytt
+
+* iPad-version av appen ([#113](https://github.com/jesperhardyson/Sophamtning/issues/113)) ([ab6e46d](https://github.com/jesperhardyson/Sophamtning/commit/ab6e46d79fb36b140c4efa8fd37036aadccd818e))
+* Visa nästa tömning i CarPlay ([#111](https://github.com/jesperhardyson/Sophamtning/issues/111)) ([97ca9cb](https://github.com/jesperhardyson/Sophamtning/commit/97ca9cbfd184691c8c287b599f19fa5ff5152ee8))
+
 ## [1.4.0](https://github.com/jesperhardyson/Sophamtning/compare/ios-v1.3.1...ios-v1.4.0) (2026-12-10)
 
 
