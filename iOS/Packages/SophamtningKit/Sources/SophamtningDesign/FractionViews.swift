@@ -126,6 +126,68 @@ public struct FractionChip: View {
     }
 }
 
+/// Fraktionens ikon och korta namn i fraktionens färg, utan bakgrund. För sidopanelens rader på iPad, där chipsen står
+/// tätt. VoiceOver läser hela namnet.
+public struct FractionMark: View {
+    let style: FractionStyle
+    @ScaledMetric(relativeTo: .caption) private var iconSize: CGFloat = 18
+
+    public init(id: String, info: FractionInfo) {
+        style = FractionStyle(id: id, info: info)
+    }
+
+    public var body: some View {
+        HStack(spacing: 4) {
+            Image(style.iconName, bundle: .module)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
+                .accessibilityHidden(true)
+            Text(style.shortName)
+                .font(.ui(12, weight: .bold, relativeTo: .caption))
+                .lineLimit(1)
+        }
+        .foregroundStyle(style.foreground)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(style.name)
+    }
+}
+
+/// Den lilla chipen i kalenderns celler på iPad: ikon och kort namn i fraktionens färg på dess bakgrund. VoiceOver läser
+/// hela namnet.
+public struct FractionCalendarChip: View {
+    let style: FractionStyle
+    @ScaledMetric(relativeTo: .caption) private var iconSize: CGFloat = 14
+
+    public init(id: String, info: FractionInfo) {
+        style = FractionStyle(id: id, info: info)
+    }
+
+    public var body: some View {
+        HStack(spacing: 4) {
+            Image(style.iconName, bundle: .module)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
+                .accessibilityHidden(true)
+            Text(style.shortName)
+                .font(.ui(12, weight: .heavy, relativeTo: .caption))
+                .lineLimit(1)
+                // Ett långt namn krymper hellre än att klippas i den smala cellen.
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(style.foreground)
+        .padding(.leading, 6)
+        .padding(.trailing, 8)
+        .padding(.vertical, 3)
+        .background(style.background, in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(style.name)
+    }
+}
+
 #Preview("Fraktioner") {
     let ids = ["rest", "mat", "papper", "plast", "glas", "metall", "tidningar", "karl", "tradgard"]
     VStack(alignment: .leading, spacing: 12) {

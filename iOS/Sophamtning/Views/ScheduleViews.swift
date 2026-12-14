@@ -410,7 +410,7 @@ struct AddressNoticeView: View {
             .padding(.bottom, 20)
         case .storageFailed:
             VStack(spacing: 12) {
-                MessageCard(style: .warning, icon: "externaldrive.badge.xmark", title: "Schemat kunde inte sparas", message: "Det går inte att spara på telefonen just nu, och schemat visas först när det har sparats. Det betyder inte att adressen saknas.")
+                MessageCard(style: .warning, icon: "externaldrive.badge.xmark", title: "Schemat kunde inte sparas", message: "Det går inte att spara på enheten just nu, och schemat visas först när det har sparats. Det betyder inte att adressen saknas.")
                 Button { Task { await model.refreshAll(manual: true) } } label: { PrimaryButtonLabel(title: "Försök igen") }
                     .buttonStyle(.pressable)
             }

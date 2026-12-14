@@ -22,14 +22,8 @@ struct AddressView: View {
     @State private var renaming = false
     @State private var newName = ""
     @State private var confirmingRemoval = false
-    @State private var notificationPulse = 0
-    /// Valet Dela med hushållet medan det skickas, så att reglaget inte hoppar tillbaka under tiden.
-    @State private var sharePending: Bool?
-    @State private var shareFailed = false
-    @State private var sharePulse = 0
-    /// Raderna under "Kommande" och korten för kärlen väntar tills de syns, eftersom de kan ligga nedanför skärmen.
+    /// Raderna under "Kommande" väntar tills de syns, eftersom de kan ligga nedanför skärmen.
     @State private var rowsRevealed = false
-    @State private var binsRevealed = false
     /// Raderna och korten kommer in första gången adressen visas i processen. Bestäms en gång, så att de aldrig blinkar.
     @State private var entrancePlays: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -112,11 +106,11 @@ struct AddressView: View {
                 }
                 // Utan hämtningar bara när en påminnelse är på, så att den går att stänga av.
                 if detail.showsReminders {
-                    reminders(detail)
+                    AddressRemindersSection(model: model, key: key, detail: detail)
                 }
-                household(detail)
-                calendar(detail)
-                footer(detail)
+                AddressHouseholdSection(model: model, key: key, detail: detail)
+                AddressCalendarLinkSection(detail: detail, webLink: $link)
+                AddressSourceSection(source: key.source, sources: sources, detail: detail, webLink: $link)
             }
             .animation(Motion.transition(reduceMotion: reduceMotion), value: detail.mode)
             .animation(Motion.transition(reduceMotion: reduceMotion), value: detail.notice)
@@ -170,7 +164,7 @@ struct AddressView: View {
                 .padding(.top, 12)
         }
         upcoming(detail)
-        bins(detail)
+        AddressBinsSection(title: "Per kärl", bins: detail.bins, entrancePlays: entrancePlays)
     }
 
     private func nextCard(_ next: HomeContent.Pickup, deviation: String?) -> some View {
@@ -222,14 +216,14 @@ struct AddressView: View {
             EmptyView()
         } else if typeSize.isAccessibilitySize {
             // Under varandra med största text, så att inget ord bryts mitt i.
-            sectionTitle("Kommande")
+            AddressSectionTitle(title: "Kommande")
             if detail.hasFullSchedule {
                 fullScheduleLink
                     .padding(.bottom, 12)
             }
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                sectionTitle("Kommande")
+                AddressSectionTitle(title: "Kommande")
                 Spacer(minLength: 0)
                 if detail.hasFullSchedule { fullScheduleLink }
             }
@@ -270,30 +264,99 @@ struct AddressView: View {
         .buttonStyle(.pressable)
     }
 
-    /// Nästa tömning per kärl, en rad per kärl.
-    @ViewBuilder
-    private func bins(_ detail: AddressDetail) -> some View {
-        sectionTitle("Per kärl")
-        // En rad per kärl i ett kort, som Kommande. Visar när kärl som töms sällan töms nästa gång.
+    // MARK: Hushåll
+
+    /// Raden under kortet för nästa tömning, utan hushållets läge, eller `nil` när den inte har något att visa.
+    private func placeOutLine(_ detail: AddressDetail) -> HouseholdLine? {
+        guard var line = detail.household else { return nil }
+        line.statusText = nil
+        return HouseholdPlaceOutRow.hasContent(line) ? line : nil
+    }
+
+    // MARK: Meny
+
+    private func moreMenu(_ address: SavedAddress) -> some View {
+        Menu {
+            Button { newName = address.displayName; renaming = true } label: { Label("Byt namn", systemImage: "pencil") }
+            if !address.isPrimary {
+                Button { model.clearStorageError(); model.setPrimary(key) } label: { Label("Gör till huvudadress", systemImage: "house") }
+            }
+            Button(role: .destructive) { confirmingRemoval = true } label: { Label("Ta bort", systemImage: "trash") }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel("Mer")
+    }
+
+    private func rename() {
+        model.clearStorageError()
+        model.rename(key, to: newName)
+    }
+
+    private func remove() {
+        model.clearStorageError()
+        model.remove(key)
+        // Gick borttagningen inte att spara är adressen kvar, och felet visas här.
+        if address == nil { dismiss() }
+    }
+}
+
+// MARK: Sektionerna
+
+/// Rubriken över en sektion i adressvyn och i den stora vyn på iPad.
+struct AddressSectionTitle: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.ui(20, weight: .bold, relativeTo: .title3))
+            .foregroundStyle(Color.Theme.text2)
+            .padding(.top, 28)
+            .padding(.bottom, 12)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Nästa tömning per kärl, en rad per kärl. Visar när kärl som töms sällan töms nästa gång.
+struct AddressBinsSection: View {
+    let title: String
+    let bins: [AddressDetail.Bin]
+    /// Raderna kommer in första gången adressen visas i processen.
+    let entrancePlays: Bool
+
+    /// Raderna väntar tills de syns, eftersom de kan ligga nedanför skärmen.
+    @State private var revealed = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    var body: some View {
+        AddressSectionTitle(title: title)
+        // En rad per kärl i ett kort, som Kommande.
         ResultList {
-            ForEach(Array(detail.bins.enumerated()), id: \.element.id) { index, bin in
+            ForEach(Array(bins.enumerated()), id: \.element.id) { index, bin in
                 VStack(spacing: 0) {
                     if index > 0 { ResultDivider() }
                     BinRow(bin: bin)
                 }
-                .rowEntrance(shown: binsRevealed || !entrancePlays || voiceOver, index: index)
+                .rowEntrance(shown: revealed || !entrancePlays || voiceOver, index: index)
             }
         }
         .onScrollVisibilityChange(threshold: 0.02) { visible in
-            if visible { binsRevealed = true }
+            if visible { revealed = true }
         }
     }
+}
 
-    // MARK: Påminnelser
+/// Påminnelser för adressen: fel och missade påminnelser överst, sedan reglaget för notisen och, för huvudadressen,
+/// Live Activity.
+struct AddressRemindersSection: View {
+    let model: AppModel
+    let key: AddressKey
+    let detail: AddressDetail
 
-    @ViewBuilder
-    private func reminders(_ detail: AddressDetail) -> some View {
-        sectionTitle("Påminnelser")
+    @State private var notificationPulse = 0
+
+    var body: some View {
+        AddressSectionTitle(title: "Påminnelser")
         if let error = model.reminderError {
             MessageCard(style: .warning, icon: "bell.slash", title: "Påminnelser saknas", message: error)
                 .padding(.bottom, 12)
@@ -303,15 +366,8 @@ struct AddressView: View {
                 .padding(.bottom, 12)
         }
         if model.notificationAuthorization == .denied {
-            VStack(alignment: .leading, spacing: 12) {
-                MessageCard(style: .warning, icon: "bell.slash", title: NotificationTexts.deniedTitle, message: NotificationTexts.deniedMessage)
-                Button { openNotificationSettings() } label: {
-                    Text("Öppna Inställningar")
-                        .font(.ui(17, weight: .heavy, relativeTo: .headline))
-                        .foregroundStyle(Color.Theme.primary)
-                }
-            }
-            .padding(.bottom, 12)
+            DeniedNotificationsNotice()
+                .padding(.bottom, 12)
         }
         if detail.isPrimary {
             LiveActivityNotices(model: model, edge: .bottom)
@@ -323,12 +379,12 @@ struct AddressView: View {
                 symbol: "bell.badge",
                 pulse: notificationPulse,
                 isOn: Binding(
-                    get: { address.map { model.remindersOn(for: $0) } ?? false },
+                    get: { model.addresses.first { $0.key == key }.map { model.remindersOn(for: $0) } ?? false },
                     set: { on in model.toggleNotifications(on, for: key, onTurnedOn: { notificationPulse += 1 }) }
                 )
             )
-            // Live Activity gäller bara huvudadressen.
-            if detail.isPrimary {
+            // Live Activity gäller bara huvudadressen, och finns inte på Mac.
+            if detail.isPrimary && model.liveActivitiesSupported {
                 ResultDivider()
                 LiveActivityToggleRow(model: model, text: detail.liveActivityText)
             }
@@ -336,22 +392,38 @@ struct AddressView: View {
         .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
     }
+}
 
-    // MARK: Hushåll
-
-    /// Raden under kortet för nästa tömning, utan hushållets läge, eller `nil` när den inte har något att visa.
-    private func placeOutLine(_ detail: AddressDetail) -> HouseholdLine? {
-        guard var line = detail.household else { return nil }
-        line.statusText = nil
-        return HouseholdPlaceOutRow.hasContent(line) ? line : nil
+/// Rutan när iOS nekar notiser, med Öppna Inställningar under. I sektionen Påminnelser, och överst i den stora vyn på
+/// iPad när huvudadressens påminnelse är på men sektionen inte visas.
+struct DeniedNotificationsNotice: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            MessageCard(style: .warning, icon: "bell.slash", title: NotificationTexts.deniedTitle, message: NotificationTexts.deniedMessage)
+            Button { openNotificationSettings() } label: {
+                Text("Öppna Inställningar")
+                    .font(.ui(17, weight: .heavy, relativeTo: .headline))
+                    .foregroundStyle(Color.Theme.primary)
+            }
+        }
     }
+}
 
-    /// Reglaget Dela med hushållet, för den som är med i ett hushåll, och hushållets läge när något inte fungerar.
-    @ViewBuilder
-    private func household(_ detail: AddressDetail) -> some View {
+/// Reglaget Dela med hushållet, för den som är med i ett hushåll, och hushållets läge när något inte fungerar.
+struct AddressHouseholdSection: View {
+    let model: AppModel
+    let key: AddressKey
+    let detail: AddressDetail
+
+    /// Valet Dela med hushållet medan det skickas, så att reglaget inte hoppar tillbaka under tiden.
+    @State private var sharePending: Bool?
+    @State private var shareFailed = false
+    @State private var sharePulse = 0
+
+    var body: some View {
         let state = model.household
         if state.role != .none, state.status != .removed {
-            sectionTitle(HouseholdTexts.title)
+            AddressSectionTitle(title: HouseholdTexts.title)
             if shareFailed, let failed = HouseholdTexts.status(.failed) {
                 MessageCard(style: .warning, icon: "exclamationmark.triangle", title: HouseholdTexts.title, message: failed)
                     .padding(.bottom, 12)
@@ -386,15 +458,17 @@ struct AddressView: View {
             if ok, on { sharePulse += 1 }
         }
     }
+}
 
-    // MARK: Kalender
+/// Eget kort för att prenumerera på schemat i Kalender. Visas bara när svaret har en `links.ics`.
+struct AddressCalendarLinkSection: View {
+    let detail: AddressDetail
+    @Binding var webLink: WebLink?
 
-    /// Eget kort för att prenumerera på schemat i Kalender. Visas bara när svaret har en `links.ics`.
-    @ViewBuilder
-    private func calendar(_ detail: AddressDetail) -> some View {
+    var body: some View {
         if let url = detail.calendarLink {
-            sectionTitle(CalendarLink.section)
-            SourceLinkButton(link: .calendar(url), webLink: $link)
+            AddressSectionTitle(title: CalendarLink.section)
+            SourceLinkButton(link: .calendar(url), webLink: $webLink)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
                 .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -406,48 +480,17 @@ struct AddressView: View {
                 .padding(.top, 8)
         }
     }
+}
 
-    // MARK: Fot
+/// Kortet för källan som ansvarar för hämtningen, sist i vyn.
+struct AddressSourceSection: View {
+    let source: String
+    let sources: [Source]?
+    let detail: AddressDetail
+    @Binding var webLink: WebLink?
 
-    /// Kortet för källan som ansvarar för hämtningen.
-    private func footer(_ detail: AddressDetail) -> some View {
-        SourceCard(source: key.source, sources: sources, detail: detail, webLink: $link)
+    var body: some View {
+        SourceCard(source: source, sources: sources, detail: detail, webLink: $webLink)
             .padding(.top, 28)
-    }
-
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(.ui(20, weight: .bold, relativeTo: .title3))
-            .foregroundStyle(Color.Theme.text2)
-            .padding(.top, 28)
-            .padding(.bottom, 12)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    // MARK: Meny
-
-    private func moreMenu(_ address: SavedAddress) -> some View {
-        Menu {
-            Button { newName = address.displayName; renaming = true } label: { Label("Byt namn", systemImage: "pencil") }
-            if !address.isPrimary {
-                Button { model.clearStorageError(); model.setPrimary(key) } label: { Label("Gör till huvudadress", systemImage: "house") }
-            }
-            Button(role: .destructive) { confirmingRemoval = true } label: { Label("Ta bort", systemImage: "trash") }
-        } label: {
-            Image(systemName: "ellipsis")
-        }
-        .accessibilityLabel("Mer")
-    }
-
-    private func rename() {
-        model.clearStorageError()
-        model.rename(key, to: newName)
-    }
-
-    private func remove() {
-        model.clearStorageError()
-        model.remove(key)
-        // Gick borttagningen inte att spara är adressen kvar, och felet visas här.
-        if address == nil { dismiss() }
     }
 }

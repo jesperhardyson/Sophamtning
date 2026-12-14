@@ -31,6 +31,8 @@ public final class AppModel {
     @ObservationIgnored private let activities: any LiveActivityScheduling
     /// Om Live Activities är påslagna i iOS, senast läst. Läses om av `applyReminders()`. Valet i appen ändras aldrig av det.
     public private(set) var liveActivitiesEnabled = true
+    /// Om appen kan ha Live Activities alls. Falskt på Mac: då visas inget om dem, och ingen planeras.
+    public var liveActivitiesSupported: Bool { activities.isSupported }
     /// Huvudadressens aktivitet hos systemet efter senaste planeringen, med den pågående först. Hemkortet visar den.
     public private(set) var currentLiveActivity: ExistingActivity?
     /// Om aktiviteten inte gick att lägga in, annars `nil`. Notisen står då kvar, och försöket upprepas vid nästa körning.
@@ -694,7 +696,7 @@ public final class AppModel {
         guard addressesReadable, settingsReadable else { return }
         let status = await scheduler.authorization()
         notificationAuthorization = status
-        let systemAllows = await activities.areEnabled()
+        let systemAllows = activities.isSupported ? await activities.areEnabled() : false
         liveActivitiesEnabled = systemAllows
 
         let current = now()

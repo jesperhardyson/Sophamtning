@@ -40,7 +40,7 @@ public enum SiriPlaceOut: Equatable, Sendable {
 /// Siris svar, räknade från sparade adresser, schema och bockar och given tid. Samma regler som hemskärmen och widgeten:
 /// bara det sparade schemat används, och ett tekniskt fel låter aldrig som att adressen saknas.
 public enum SiriAnswers {
-    public static let unreadable = "Sophämtning kan inte läsa schemat just nu. Lås upp telefonen och försök igen."
+    public static let unreadable = "Sophämtning kan inte läsa schemat just nu. Lås upp enheten och försök igen."
     public static let saveFailed = "Det gick inte att spara att kärlen är utställda. Försök igen i appen."
 
     public static func placedOutDone(name: String) -> String {

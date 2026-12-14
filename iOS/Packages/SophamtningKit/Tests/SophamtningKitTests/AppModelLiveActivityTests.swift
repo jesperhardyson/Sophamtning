@@ -62,6 +62,8 @@ private final class FakeActivities: LiveActivityScheduling, @unchecked Sendable 
     private var failing = false
     private var failure: any Error = StartFailed()
     private var enabled: Bool
+    /// Falskt som på Mac, där en iPad-app inte har Live Activities.
+    var isSupported = true
     /// Systemet listar en aktivitet en stund till efter att appen avslutat den.
     var keepsRemoved = false
     private(set) var starts: [PlannedLiveActivity] = []
@@ -219,6 +221,20 @@ private struct Fixture {
     #expect(f.notifications.dates == ["2026-11-09", "2026-11-12"])
 }
 
+@Test @MainActor func utanStodForLiveActivitiesStartasIngenOchNotisernaGarSomVanligt() async throws {
+    // Som på Mac: valet är på och systemet svarar ja, men Live Activities finns inte för appen.
+    let f = try Fixture()
+    f.activities.isSupported = false
+    let model = f.model()
+    await apply(model)
+    #expect(!model.liveActivitiesSupported)
+    #expect(f.activities.starts.isEmpty)
+    #expect(model.currentLiveActivity == nil)
+    // Vanliga notiser för båda tömningarna, utan reserv.
+    #expect(f.notifications.dates == ["2026-11-09", "2026-11-12"])
+    #expect(!f.notifications.isFallback("2026-11-09"))
+}
+
 @Test @MainActor func valetPaStartarOchErsatterNotisenForTomningenMedReserv() async throws {
     let f = try Fixture()
     let model = f.model()
@@ -232,6 +248,7 @@ private struct Fixture {
     #expect(!f.notifications.isFallback("2026-11-12"))
     #expect(model.currentLiveActivity?.pickupDate == monday)
     #expect(model.liveActivityError == nil)
+    #expect(model.liveActivitiesSupported)
 }
 
 @Test @MainActor func ordningenMedAppenOppen() async throws {

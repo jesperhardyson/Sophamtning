@@ -8,23 +8,19 @@ struct HomeView: View {
     /// Korten och kalenderbladet vid start från början.
     let entrance: StartEntrance
     let onEntranceFinished: () -> Void
+    /// Anropas när en adress öppnas. På iPad sparas den som vald, så att den breda layouten visar samma adress när
+    /// fönstret vidgas.
+    var onOpenAddress: (AddressKey) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @State private var sheet: HomeSheet?
+    /// Arket som är öppet, och det adressflödet behöver veta när det sparar.
+    @State private var flow = HomeSheetFlow()
     @State private var path: [AddressKey] = []
-    /// Adressen som ersätts när sökningen "Sök igen" sparar en ny, och adresserna som fanns innan sökningen öppnades.
-    @State private var replacing: AddressKey?
-    @State private var knownKeys: Set<AddressKey> = []
-    /// Området som valdes i adressflödet för "Välj område igen".
-    @State private var chosenKey: AddressKey?
     @State private var confirmingStartOver = false
     /// Adressen som står öppen efter ett svep. Bara en åt gången, och scrollning stänger den.
     @State private var openRow: AddressKey?
     /// En länk från ett meddelande, som visas i appens webbvy.
     @State private var messageLink: WebLink?
-    /// Ökar när en adress eller ett område har sparats. Räknaren ligger här, eftersom arket stängs i samma
-    /// uppdatering, så att den lätta vibrationen alltid hinner spelas.
-    @State private var saves = 0
     /// Ökar när påminnelsen på huvudkortet faktiskt har slagits på.
     /// Sant när rubrikraden har scrollat in under fältet, och den lilla rubriken visas där.
     @State private var titleCollapsed = false
@@ -66,9 +62,7 @@ struct HomeView: View {
                 .navigationDestination(for: AddressKey.self) { key in
                     AddressView(model: model, key: key, onSearchAgain: {
                         path = []
-                        replacing = key
-                        knownKeys = Set(model.addresses.map(\.key))
-                        sheet = .add
+                        flow.searchAgain(key, addresses: model.addresses)
                     })
                 }
         }
@@ -80,59 +74,14 @@ struct HomeView: View {
             guard (try? await Task.sleep(for: .seconds(flip))) != nil else { return }
             onEntranceFinished()
         }
-        .task {
-            model.applyReminders()
-            await model.refreshAll(manual: false)
-        }
-        .task {
-            // Slås Live Activities på eller av i iOS medan appen lever räknas påminnelserna om.
-            for await _ in LiveActivityEnablement.changes() {
-                model.applyReminders()
-            }
-        }
+        .homeLifecycle(model: model)
         // En öppen rad stängs när en adress öppnas eller stängs, och när appen byter läge.
-        .onChange(of: path) { openRow = nil }
-        // Ett hushåll i iCloud hämtas regelbundet medan appen är öppen, som reserv för tyst push. Brevlådan säger själv till.
-        .task(id: scenePhase == .active && model.inHousehold && !model.invitesWithLink) {
-            guard scenePhase == .active, model.inHousehold, !model.invitesWithLink else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: HouseholdLogic.liveFetchInterval)
-                guard !Task.isCancelled else { return }
-                await model.fetchHouseholdChanges()
-            }
-        }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: path) {
             openRow = nil
-            // Påminnelserna räknas om när appen blir aktiv, och tillståndet läses om, så att ändringar i iOS Inställningar syns.
-            if phase == .active {
-                model.applyReminders()
-                Task { await model.refreshAll(manual: false) }
-                // Som reserv för tyst push hämtas hushållets ändringar också när appen blir aktiv.
-                Task { await model.fetchHouseholdChanges() }
-            } else if phase == .background {
-                // Bokar nästa bakgrundsuppdatering, tidigast om en timme.
-                BackgroundRefresh.schedule()
-            }
+            if let key = path.last { onOpenAddress(key) }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: saves)
-        // Efter en accepterad inbjudan öppnas arket Hushåll. Är Inställningar öppet öppnar den vyn arket i stället.
-        .onChange(of: model.householdSheetRequested, initial: true) { presentRequestedHousehold() }
-        .sheet(item: $sheet, onDismiss: { replacing = nil; chosenKey = nil; presentRequestedHousehold() }) { sheet in
-            switch sheet {
-            case .settings: SettingsView(model: model, onClose: { self.sheet = nil })
-            case .household: HouseholdSheet(model: model)
-            case .add: addFlow(root: .search(source: nil))
-            case .kommun: addFlow(root: .kommun)
-            case .reselect(let card): addFlow(root: root(for: card), changing: card)
-            }
-        }
-    }
-
-    /// Öppnar arket Hushåll när en inbjudan har accepterats och inget annat ark är öppet.
-    private func presentRequestedHousehold() {
-        guard model.householdSheetRequested, sheet == nil else { return }
-        model.householdSheetShown()
-        sheet = .household
+        .onChange(of: scenePhase) { openRow = nil }
+        .homeSheets(model: model, flow: flow)
     }
 
     private func screen(_ content: HomeContent) -> some View {
@@ -191,65 +140,6 @@ struct HomeView: View {
         .background(Color.Theme.bg.ignoresSafeArea())
     }
 
-    /// Adressflödet. Efter en sparad adress stängs arket, och hemskärmen hämtar schemat.
-    private func addFlow(root: AddRoute, changing card: AreaChangeCard? = nil) -> some View {
-        AddFlowView(model: model, root: root, onClose: { sheet = nil }, onSaved: {
-            if let card {
-                // Schemat hämtas när adressen har bytts, inte före.
-                finishAreaChange(card)
-            } else {
-                if let old = replacing, let new = model.addresses.first(where: { !knownKeys.contains($0.key) })?.key {
-                    // "Sök igen": den gamla adressen ersätts först nu, när den nya är sparad.
-                    model.replace(old, with: new)
-                }
-                Task { await model.refreshAll(manual: false) }
-            }
-            sheet = nil
-            saves += 1
-        }, onChosen: { chosenKey = $0 })
-    }
-
-    /// Roten i adressflödet för "Välj område igen": områdena för kommunen, eller bara efterföljarna för ett nedlagt område.
-    private func root(for card: AreaChangeCard) -> AddRoute {
-        switch card.kind {
-        case .moved:
-            return .reselect(card.address)
-        case .retired(_, let successors):
-            guard let address = model.addresses.first(where: { $0.key == card.address }) else { return .reselect(card.address) }
-            return .areas(title: "Välj nytt område", place: nil, hits: AreaChanges.successorHits(for: address, successors: successors), sources: [])
-        }
-    }
-
-    /// Krysset på ett flyttat område stänger bara meddelandet. Det bekräftar inte området.
-    private func dismissAreaMessage(_ card: AreaChangeCard) {
-        guard let message = card.message else { return }
-        model.dismissSourceMessage(ActiveSourceMessage(source: card.address.source, message: message))
-    }
-
-    private func startAreaChange(_ card: AreaChangeCard) {
-        chosenKey = nil
-        knownKeys = Set(model.addresses.map(\.key))
-        sheet = .reselect(card)
-    }
-
-    /// Efter ett område i flödet: ett nytt område ersätter adressen. Samma område som förut bekräftar det bara, och ett
-    /// område som redan var sparat ersätter adressen men behåller sitt namn.
-    private func finishAreaChange(_ card: AreaChangeCard) {
-        // Bara det valda området avgör. En adress som hushållet la till medan arket var öppet ska inte väljas.
-        let chosen = chosenKey
-        let wasSaved = chosen.map { knownKeys.contains($0) } ?? false
-        Task {
-            if let chosen {
-                if chosen == card.address {
-                    if case .moved = card.kind { model.confirmArea(card) }
-                } else {
-                    await model.replaceArea(card, with: chosen, newWasSaved: wasSaved)
-                }
-            }
-            await model.refreshAll(manual: false)
-        }
-    }
-
     // MARK: Delar
 
     private func storageProblem(_ problem: AppModel.StorageProblem) -> some View {
@@ -275,8 +165,8 @@ struct HomeView: View {
                 icon: "externaldrive.badge.xmark",
                 title: "Inget har raderats",
                 message: corrupt
-                    ? "Filen på telefonen är skadad. Försök igen. Fungerar det inte kan du börja om."
-                    : "Lås upp telefonen och försök igen. Är den upplåst kan filen vara skyddad en kort stund efter en omstart."
+                    ? "Filen på enheten är skadad. Försök igen. Fungerar det inte kan du börja om."
+                    : "Lås upp enheten och försök igen. Är den upplåst kan filen vara skyddad en kort stund efter en omstart."
             )
             Button { model.retryStorage() } label: { PrimaryButtonLabel(title: "Försök igen") }
                 .buttonStyle(.pressable)
@@ -297,8 +187,8 @@ struct HomeView: View {
             Button("Avbryt", role: .cancel) {}
         } message: {
             Text(addresses
-                ? "Dina sparade adresser tas bort från appen och appens väntande påminnelser avbryts. Den skadade filen sparas åt sidan på telefonen. Därefter kan du lägga till adresser igen."
-                : "Påminnelsetid och Live Activity återställs till standard (kl. 18:00, Live Activity av). Dina adresser behålls. Den skadade filen sparas åt sidan på telefonen.")
+                ? "Dina sparade adresser tas bort från appen och appens väntande påminnelser avbryts. Den skadade filen sparas åt sidan på enheten. Därefter kan du lägga till adresser igen."
+                : "Påminnelsetid och Live Activity återställs till standard (kl. 18:00, Live Activity av). Dina adresser behålls. Den skadade filen sparas åt sidan på enheten.")
         }
     }
 
@@ -307,9 +197,9 @@ struct HomeView: View {
     private func homeToolbar(filled: Bool) -> some ToolbarContent {
         if model.storageProblem == nil {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { toolbarTapped { sheet = .settings } } label: { Label("Inställningar", systemImage: "gearshape") }
+                Button { toolbarTapped { flow.sheet = .settings } } label: { Label("Inställningar", systemImage: "gearshape") }
                 if filled {
-                    Button { toolbarTapped { sheet = .add } } label: { Label("Lägg till", systemImage: "plus") }
+                    Button { toolbarTapped { flow.sheet = .add } } label: { Label("Lägg till", systemImage: "plus") }
                 }
             }
         }
@@ -334,37 +224,7 @@ struct HomeView: View {
                 .padding(.bottom, 12)
                 // Bubblan vid kärlet står under rubriken, ovanpå korten.
                 .zIndex(1)
-            ForEach(model.visibleSourceMessages) { item in
-                SourceMessageCard(model: model, item: item, onOpenLink: { messageLink = $0 }) {
-                    withAnimation(Motion.transition(reduceMotion: reduceMotion)) { model.dismissSourceMessage(item) }
-                }
-                .padding(.bottom, 16)
-                .transition(.opacity)
-            }
-            ForEach(model.visibleAreaChanges) { card in
-                AreaChangeCardView(card: card, onChange: { startAreaChange(card) }, onClose: card.closable ? {
-                    withAnimation(Motion.transition(reduceMotion: reduceMotion)) { dismissAreaMessage(card) }
-                } : nil)
-                .padding(.bottom, 16)
-                .transition(.opacity)
-            }
-            if model.showsReminderOffer {
-                ReminderOfferCard(
-                    onAccept: { setNotifications(true, for: primary.key) },
-                    onDecline: { withAnimation(Motion.transition(reduceMotion: reduceMotion)) { model.dismissReminderOffer() } }
-                )
-                .padding(.bottom, 16)
-                .transition(.opacity)
-            }
-            if let joined = model.householdMembersText {
-                HouseholdJoinedCard(
-                    text: joined,
-                    onOpen: { sheet = .household },
-                    onClose: { withAnimation(Motion.transition(reduceMotion: reduceMotion)) { model.clearMembersNotice() } }
-                )
-                .padding(.bottom, 16)
-                .transition(.opacity)
-            }
+            HomeCards(model: model, flow: flow, primaryKey: primary.key, onOpenLink: { messageLink = $0 })
             AddressQuickActions(model: model, key: primary.key, cornerRadius: 28, openRow: $openRow, actionsInContent: true) {
                 PrimaryCard(
                     entry: primary,
@@ -422,11 +282,6 @@ struct HomeView: View {
     /// Tid efter sista bladets landning innan starten avslutas.
     private static let landingMargin: TimeInterval = 0.05
 
-    /// Samma flöde som reglaget i adressvyn: frågan om tillstånd ställs bara när valet slås på.
-    private func setNotifications(_ on: Bool, for key: AddressKey) {
-        model.toggleNotifications(on, for: key, onTurnedOn: {})
-    }
-
     /// Vändningen av kalenderbladet från dagens datum till tömningsdagen. Bara under starten, och inte om tömningen är i dag.
     private func opening(for primary: HomeContent.Entry) -> CalendarTile.Opening? {
         guard entrance.allowsOpeningFlip, case .upcoming(let pickup) = primary.status,
@@ -438,94 +293,15 @@ struct HomeView: View {
     /// När kärlet i tomt läge och bredvid rubriken spelar sitt första varv: när det har kommit in efter introt, direkt
     /// utan start från början, och inte medan korten väntar på introt. Båda står först i inträdet.
     private var binFirstRound: Date? {
-        if entrance.hidesCards { return nil }
-        guard let begin = entrance.begin else { return .distantPast }
-        return begin.addingTimeInterval(EntranceTimeline.flipDelay(cardIndex: 0, reduceMotion: reduceMotion))
+        HomeEmptyIntro.binFirstRound(entrance: entrance, reduceMotion: reduceMotion)
     }
 
     private var empty: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Kärlet spelar ett varv när det har kommit in, och efter introt. Ytan ovanför kärlet är till för fraktionen
-            // som faller, så kärlet står ungefär där logotypen stod.
-            // Pratbubblorna står under kärlet och växer nedåt över rubriken. Ovanför kärlet skulle verktygsfältet dölja dem.
-            BinRoundView(firstRound: binFirstRound, bubblePlacement: .belowBin)
-                .frame(maxWidth: .infinity)
-                .padding(.top, -24)
-                .padding(.bottom, 33)
-                .cardEntrance(shown: !entrance.hidesCards, index: 0)
-                // Pratbubblorna står framför rubriken.
-                .zIndex(1)
-            Text("När töms dina kärl?")
-                .font(.brand(34, relativeTo: .largeTitle))
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(Color.Theme.text)
-                .accessibilityAddTraits(.isHeader)
-                .cardEntrance(shown: !entrance.hidesCards, index: 1)
-            Text("Skriv in din adress så ser du vilka kärl som töms och när. Inget konto behövs.")
-                .font(.ui(18, weight: .semibold, relativeTo: .body))
-                .foregroundStyle(Color.Theme.text2)
-                .padding(.top, 14)
-                .cardEntrance(shown: !entrance.hidesCards, index: 1)
-            // Fältet öppnar adressökningen.
-            Button { sheet = .add } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(.body))
-                        .accessibilityHidden(true)
-                    Text("Gata och husnummer")
-                        .font(.ui(18, weight: .semibold, relativeTo: .body))
-                    Spacer(minLength: 0)
-                }
-                .foregroundStyle(Color.Theme.text2)
-                .padding(.horizontal, 18)
-                .frame(minHeight: 48)
-                .background(Color.Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.Theme.border))
-            }
-            .buttonStyle(.pressable)
-            .padding(.top, 24)
-            .cardEntrance(shown: !entrance.hidesCards, index: 2)
-            Label {
-                Text("Adressen sparas bara i din telefon.")
-                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-            } icon: {
-                Image(systemName: "checkmark.shield")
-            }
-            .foregroundStyle(Color.Theme.brandText)
-            .padding(.top, 16)
-            .cardEntrance(shown: !entrance.hidesCards, index: 3)
-            Button { sheet = .kommun } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "map")
-                        .font(.system(.title3, weight: .semibold))
-                        .foregroundStyle(Color.Theme.brandText)
-                        .frame(width: 44, height: 44)
-                        .background(Color.Theme.brandSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .accessibilityHidden(true)
-                    Text("Finns min kommuns hämtningsschema?")
-                        .font(.ui(18, weight: .heavy, relativeTo: .headline))
-                        .foregroundStyle(Color.Theme.text)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(Color.Theme.text2)
-                        .accessibilityHidden(true)
-                }
-                .padding(14)
-                .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
-            }
-            .buttonStyle(.pressable)
-            .padding(.top, 20)
-            .cardEntrance(shown: !entrance.hidesCards, index: 4)
-        }
+        HomeEmptyIntro(entrance: entrance, binFirstRound: binFirstRound, onAdd: { flow.sheet = .add }, onKommun: { flow.sheet = .kommun })
     }
 
     private var disclaimer: some View {
-        Text("Inofficiell app, inte kopplad till någon kommun. Vid avvikelser gäller kommunens information.")
-            .font(.ui(15, weight: .semibold, relativeTo: .footnote))
-            .foregroundStyle(Color.Theme.text2)
-            .padding(.top, 32)
+        HomeDisclaimer()
     }
 }
 
@@ -566,72 +342,6 @@ private struct HomeTitle: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardEntrance(shown: shown, index: 0)
-    }
-}
-
-enum HomeSheet: Identifiable {
-    case settings, add, kommun, household
-    /// Adressflödet för kortet om ett ändrat område.
-    case reselect(AreaChangeCard)
-
-    var id: String {
-        switch self {
-        case .settings: "settings"
-        case .add: "add"
-        case .kommun: "kommun"
-        case .household: "household"
-        case .reselect(let card): "reselect/\(card.id)"
-        }
-    }
-}
-
-/// "Vill du bli påmind?" efter att den första adressen har sparats. Påminnelser är avstängda från början, och kortet
-/// gör valet synligt utan att något schemaläggs förrän användaren trycker **Påminn mig**. Det visas en gång.
-private struct ReminderOfferCard: View {
-    let onAccept: () -> Void
-    let onDecline: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Vill du bli påmind?")
-                        .font(.ui(18, weight: .heavy, relativeTo: .headline))
-                        .foregroundStyle(Color.Theme.text)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Få en notis kvällen före varje tömning. Du kan ändra det när som helst.")
-                        .font(.ui(16, weight: .semibold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.Theme.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } icon: {
-                Image(systemName: "bell.badge")
-                    .font(.system(.title3, weight: .semibold))
-                    .foregroundStyle(Color.Theme.primary)
-                    .accessibilityHidden(true)
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { buttons }
-                VStack(spacing: 8) { buttons }
-            }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.Theme.border))
-    }
-
-    @ViewBuilder
-    private var buttons: some View {
-        Button(action: onAccept) { PrimaryButtonLabel(title: "Påminn mig") }
-            .buttonStyle(.pressable)
-        Button(action: onDecline) {
-            Text("Inte nu")
-                .font(.ui(17, weight: .heavy, relativeTo: .headline))
-                .foregroundStyle(Color.Theme.primary)
-                .frame(maxWidth: .infinity, minHeight: 52)
-        }
-        .buttonStyle(.pressable)
     }
 }
 
@@ -685,65 +395,13 @@ private struct AddressRow: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
             AddressLinesView(lines: entry.lines, size: 17, addressStyle: .body)
-            // "Delas med Sofie" för en delad adress, som i huvudkortets fot.
-            if let shared = entry.household?.sharedText {
-                Label {
-                    Text(shared)
-                        .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.Theme.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "person.2.fill")
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(Color.Theme.brandText)
-                        .accessibilityHidden(true)
-                }
-            }
+            AddressRowShared(household: entry.household)
             // Ett datum står i accentfärg. En lugn statustext, som "Inga kommande hämtningar", står neutralt.
             Text(entry.summary)
                 .font(.ui(16, weight: entry.summaryTone == .neutral ? .bold : .heavy, relativeTo: .callout))
                 .foregroundStyle(summaryColor)
                 .rollingNumbers(value: entry.summary, reduceMotion: reduceMotion)
-            // "Utställt av Kim · kl. 19:42" när nästa tömning har en bock, som på huvudkortet men utan knapp.
-            if let household = entry.household, household.placedOutText != nil {
-                Label {
-                    Text([household.placedOutTitle, household.placedOutSubtitle].compactMap { $0 }.joined(separator: household.isPending ? " · " : " "))
-                        .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.Theme.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(Color.Theme.brandText)
-                }
-                .labelStyle(.titleAndIcon)
-                .padding(.top, 2)
-            }
-            // Bara när notis är på för adressen. Ingen klocka när notis är av.
-            if let reminder = entry.rowReminder {
-                Label {
-                    Text(reminder.text)
-                        .font(.ui(15, weight: .bold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.Theme.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: reminderIcon(reminder))
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(reminder == .denied ? Color.Theme.text2 : Color.Theme.brandText)
-                }
-                .labelStyle(.titleAndIcon)
-                .padding(.top, 2)
-            }
-        }
-    }
-
-    /// Ifylld klocka för en planerad påminnelse, överstruken när iOS inte tillåter notiser, och huvudkortets klocka när
-    /// kvällens påminnelse redan passerat.
-    private func reminderIcon(_ reminder: HomeContent.RowReminder) -> String {
-        switch reminder {
-        case .scheduled: "bell.fill"
-        case .denied: "bell.slash"
-        case .missed: "bell.badge"
+            AddressRowStatus(household: entry.household, reminder: entry.rowReminder)
         }
     }
 
@@ -774,96 +432,78 @@ private struct AddressRow: View {
     }
 }
 
+/// "Delas med Sofie" för en delad adress, som i huvudkortets fot. På raderna under "Fler adresser" och i sidopanelen på
+/// iPad. VoiceOver läser texten i radens egen etikett.
+struct AddressRowShared: View {
+    let household: HouseholdLine?
+
+    var body: some View {
+        if let shared = household?.sharedText {
+            Label {
+                Text(shared)
+                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                    .foregroundStyle(Color.Theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "person.2.fill")
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(Color.Theme.brandText)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// "Utställt av Kim · kl. 19:42" och påminnelsen under nästa tömning, på raderna under "Fler adresser" och i sidopanelen
+/// på iPad. Två rader i radens stapel, utan egen stapel, så att avstånden är radens.
+struct AddressRowStatus: View {
+    let household: HouseholdLine?
+    let reminder: HomeContent.RowReminder?
+
+    var body: some View {
+        // "Utställt av Kim · kl. 19:42" när nästa tömning har en bock, som på huvudkortet men utan knapp.
+        if let household, household.placedOutText != nil {
+            Label {
+                Text([household.placedOutTitle, household.placedOutSubtitle].compactMap { $0 }.joined(separator: household.isPending ? " · " : " "))
+                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                    .foregroundStyle(Color.Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(Color.Theme.brandText)
+            }
+            .labelStyle(.titleAndIcon)
+            .padding(.top, 2)
+        }
+        // Bara när notis är på för adressen. Ingen klocka när notis är av.
+        if let reminder {
+            Label {
+                Text(reminder.text)
+                    .font(.ui(15, weight: .bold, relativeTo: .subheadline))
+                    .foregroundStyle(Color.Theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: Self.icon(reminder))
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(reminder == .denied ? Color.Theme.text2 : Color.Theme.brandText)
+            }
+            .labelStyle(.titleAndIcon)
+            .padding(.top, 2)
+        }
+    }
+
+    /// Ifylld klocka för en planerad påminnelse, överstruken när iOS inte tillåter notiser, och huvudkortets klocka när
+    /// kvällens påminnelse redan passerat.
+    private static func icon(_ reminder: HomeContent.RowReminder) -> String {
+        switch reminder {
+        case .scheduled: "bell.fill"
+        case .denied: "bell.slash"
+        case .missed: "bell.badge"
+        }
+    }
+}
+
 #Preview("Tomt") {
     HomeView(model: AppModel(api: SoporClient(version: "preview"), store: LocalStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("preview-empty"))), entrance: StartEntrance(plays: false), onEntranceFinished: {})
-}
-
-/// Ett meddelande från källan, till exempel att hämtrutterna läggs om. Länken har samma ordval som på sajten.
-private struct SourceMessageCard: View {
-    let model: AppModel
-    let item: ActiveSourceMessage
-    let onOpenLink: (WebLink) -> Void
-    let onClose: () -> Void
-
-    var body: some View {
-        MessageCard(
-            style: .neutral,
-            icon: "megaphone",
-            title: item.message.title,
-            message: item.message.text,
-            // Bara https-länkar visas, och de öppnas i appens webbvy.
-            link: item.message.url.flatMap(WebLink.init(url:)).map { link in
-                MessageCard.Link(title: model.sourceName(for: item.source).map { "Läs mer hos \($0)" } ?? "Läs mer") { onOpenLink(link) }
-            },
-            closeLabel: "Stäng meddelandet",
-            onClose: onClose
-        )
-    }
-}
-
-/// Ett område som källan ändrar. Knappen står där länken brukar stå och läses som en knapp. Ett nedlagt område har inget
-/// kryss, eftersom det inte går att stänga bort utan att välja nytt.
-private struct AreaChangeCardView: View {
-    let card: AreaChangeCard
-    let onChange: () -> Void
-    let onClose: (() -> Void)?
-
-    var body: some View {
-        MessageCard(
-            style: .neutral,
-            icon: "map",
-            title: card.title,
-            message: card.text,
-            link: MessageCard.Link(title: card.buttonTitle, isButton: true, open: onChange),
-            closeLabel: "Stäng meddelandet",
-            onClose: onClose
-        )
-    }
-}
-
-/// "Sofie gick med i hushållet" överst på hemskärmen, i samma stil som `MessageCard`. Ett tryck öppnar arket Hushåll,
-/// och krysset stänger raden. Krysset står i kortet, så att texten aldrig hamnar under det.
-private struct HouseholdJoinedCard: View {
-    let text: String
-    let onOpen: () -> Void
-    let onClose: () -> Void
-    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 18
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            Button(action: onOpen) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "person.2")
-                        .font(.system(size: iconSize))
-                        .foregroundStyle(Color.Theme.text)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(text)
-                            .font(.ui(15, weight: .heavy, relativeTo: .subheadline))
-                            .foregroundStyle(Color.Theme.text)
-                        Text("Tryck för att se hushållet.")
-                            .font(.ui(14, weight: .semibold, relativeTo: .footnote))
-                            .foregroundStyle(Color.Theme.text2)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .contentShape(Rectangle())
-                .accessibilityElement(children: .combine)
-            }
-            .buttonStyle(.pressable)
-            .accessibilityHint("Öppnar Hushåll")
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(.footnote, weight: .bold))
-                    .foregroundStyle(Color.Theme.text2)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Stäng")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.Theme.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
 }

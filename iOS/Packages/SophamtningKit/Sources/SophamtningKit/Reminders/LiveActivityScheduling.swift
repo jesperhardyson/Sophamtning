@@ -28,6 +28,8 @@ public struct LiveActivityNotInForeground: Error {
 
 /// Det som `AppModel` behöver av ActivityKit. Appen implementerar det med `Activity`.
 public protocol LiveActivityScheduling: Sendable {
+    /// Om appen kan ha Live Activities alls. Falskt på Mac, där iPad-appen saknar dem, och då visas inget om dem.
+    var isSupported: Bool { get }
     /// Om Live Activities är påslagna för appen i iOS.
     func areEnabled() async -> Bool
     /// Alla aktiviteter systemet känner till, i vilket läge de än är.
@@ -40,6 +42,8 @@ public protocol LiveActivityScheduling: Sendable {
 }
 
 extension LiveActivityScheduling {
+    public var isSupported: Bool { true }
+
     /// Utan en egen avslutning uppdateras aktiviteten och tas sedan bort.
     public func end(id: String, showing content: PickupActivityContent) async {
         await update(id: id, content: content)

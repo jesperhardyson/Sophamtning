@@ -217,7 +217,7 @@ private struct NoAPI: SoporAPI {
     #expect(HouseholdTexts.householdFull == "Hushållet är fullt.")
     #expect(HouseholdTexts.removeConfirm(name: "Kim") == "Ta bort Kim ur hushållet?")
     #expect(HouseholdTexts.removeConfirmMessage(name: "Kim") == "Kim behåller adresserna som egna.")
-    #expect(HouseholdTexts.intro == "Dela adresser med dem du bor med. Ni ser samma schema, och när någon ställer ut kärlen syns det för alla. Hushållet krypteras på era telefoner, och bara ni kan läsa det.")
+    #expect(HouseholdTexts.intro == "Dela adresser med dem du bor med. Ni ser samma schema, och när någon ställer ut kärlen syns det för alla. Hushållet krypteras på era enheter, och bara ni kan läsa det.")
 }
 
 @Test func minnetHanterarMedlemmar() async throws {

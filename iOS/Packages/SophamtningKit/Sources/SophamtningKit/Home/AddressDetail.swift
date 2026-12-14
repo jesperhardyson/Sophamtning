@@ -423,7 +423,7 @@ public struct AddressDetail: Equatable, Sendable {
         days > 1 ? "om \(days)\u{00A0}d" : SwedishFormat.relative(days: days)
     }
 
-    private static func deviationText(_ deviation: Deviation) -> String? {
+    static func deviationText(_ deviation: Deviation) -> String? {
         if let original = deviation.originalDate {
             return "Flyttad från " + SwedishFormat.shortDate(original).lowercased()
         }

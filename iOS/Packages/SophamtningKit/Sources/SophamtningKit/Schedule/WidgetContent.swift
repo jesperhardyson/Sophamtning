@@ -71,10 +71,75 @@ public enum WidgetContent: Equatable, Sendable {
         SwedishFormat.estimated(SwedishFormat.shortDate(pickup.date).lowercased(), pickup.estimated)
     }
 
+    /// Huvudadressens hämtningar efter nästa tömning, grupperade per datum och högst `limit` dagar. Tom när widgeten inte
+    /// visar en kommande hämtning (inget schema, fel eller inga hämtningar), så att den stora widgeten får samma lägen som
+    /// den mellanstora. Dagar och text räknas från datumen med samma hjälpfunktioner som `make`.
+    public static func upcoming(addresses: [SavedAddress], schedule: CachedSchedule?, now: Date, limit: Int) -> [UpcomingDay] {
+        guard limit > 0, case .pickup = make(addresses: addresses, schedule: schedule, now: now),
+              let events = schedule?.response?.events
+        else { return [] }
+        let today = StockholmClock.today(now: now)
+        let sorted = ScheduleLogic.upcoming(events, today: today)
+        guard let next = sorted.first?.date else { return [] }
+
+        var order: [DayDate] = []
+        // Per datum: fraktionerna i ordning, var och en med sitt eget uppskattade och sin egen varning.
+        var merged: [DayDate: [String: (estimated: Bool, warning: String?)]] = [:]
+        // En händelse utan fraktioner ger ingen rad, som i adressvyn, så att widgeten aldrig ritar ett datum utan märken.
+        for event in sorted where event.date > next && !event.fractions.isEmpty {
+            if merged[event.date] == nil { order.append(event.date) }
+            var entry = merged[event.date] ?? [:]
+            for id in event.fractions {
+                let old = entry[id]
+                entry[id] = ((old?.estimated ?? false) || event.estimated, old?.warning ?? event.warning)
+            }
+            merged[event.date] = entry
+        }
+        return order.prefix(limit).compactMap { date in
+            guard let entry = merged[date] else { return nil }
+            let days = today.days(until: date)
+            let anyEstimated = entry.values.contains { $0.estimated }
+            return UpcomingDay(
+                date: date,
+                shortDate: SwedishFormat.estimated(
+                    anyEstimated ? SwedishFormat.shortDate(date).lowercased() : SwedishFormat.shortDate(date),
+                    anyEstimated
+                ),
+                relative: SwedishFormat.estimated(SwedishFormat.relative(days: days), anyEstimated),
+                estimated: anyEstimated,
+                fractions: entry.keys.sorted().map {
+                    FractionPickup(fraction: $0, date: date, estimated: entry[$0]!.estimated, warning: entry[$0]!.warning, daysUntil: days)
+                }
+            )
+        }
+    }
+
     /// Tidslinjens poster: `now` och sedan varje svensk midnatt, `days` stycken. Widgeten byter dag då och räknar om allt.
     public static func timelineDates(from now: Date, days: Int) -> [Date] {
         let today = StockholmClock.today(now: now)
         return [now] + (0..<max(days, 0)).map { StockholmClock.date(on: today.adding(days: $0 + 1), minutes: 0) }
+    }
+}
+
+/// En kommande hämtningsdag i den stora widgeten. Allt räknas lokalt från datumen, aldrig från sparade `daysUntil` eller `text`.
+public struct UpcomingDay: Equatable, Sendable, Identifiable {
+    public let date: DayDate
+    /// "Mån 9 nov", eller "ca mån 9 nov" när datumet är uppskattat.
+    public let shortDate: String
+    /// "om 3 dagar", eller "ca om 3 dagar" när datumet är uppskattat.
+    public let relative: String
+    public let estimated: Bool
+    /// Kärlen som töms den dagen, sorterade på fraktions-id.
+    public let fractions: [FractionPickup]
+
+    public var id: DayDate { date }
+
+    public init(date: DayDate, shortDate: String, relative: String, estimated: Bool, fractions: [FractionPickup]) {
+        self.date = date
+        self.shortDate = shortDate
+        self.relative = relative
+        self.estimated = estimated
+        self.fractions = fractions
     }
 }
 
@@ -123,6 +188,14 @@ public struct WidgetData: Equatable, Sendable {
         switch source {
         case .unavailable: .unavailable
         case .loaded(let addresses, let schedule): WidgetContent.make(addresses: addresses, schedule: schedule, now: now)
+        }
+    }
+
+    /// De kommande dagarna efter nästa tömning i den stora widgeten. Tom när filerna inte går att läsa.
+    public func upcoming(at now: Date, limit: Int) -> [UpcomingDay] {
+        switch source {
+        case .unavailable: []
+        case .loaded(let addresses, let schedule): WidgetContent.upcoming(addresses: addresses, schedule: schedule, now: now, limit: limit)
         }
     }
 

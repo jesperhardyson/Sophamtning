@@ -18,17 +18,21 @@ enum BinArtwork {
 
     struct Part {
         let color: Color
+        /// Färgen som hexvärde, som i SVG:n.
+        let hex: UInt32
         let path: Path
 
         /// En bana med `transform="translate(x y)"` och fyllnadsfärg.
         init(color: UInt32, x: Double, y: Double, d: String) {
             self.color = Color(hex: color)
+            hex = color
             path = SVGPathParser.parse(d).applying(CGAffineTransform(translationX: x, y: y))
         }
 
         /// Ellipsen för hjulnavet, `transform="rotate(5.6 cx cy)"`.
         init(color: UInt32, ellipse e: (cx: Double, cy: Double, rx: Double, ry: Double, rotation: Double)) {
             self.color = Color(hex: color)
+            hex = color
             let rect = CGRect(x: e.cx - e.rx, y: e.cy - e.ry, width: e.rx * 2, height: e.ry * 2)
             let turn = CGAffineTransform(translationX: e.cx, y: e.cy)
                 .rotated(by: e.rotation * .pi / 180)

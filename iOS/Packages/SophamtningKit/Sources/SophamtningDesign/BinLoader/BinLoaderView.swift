@@ -151,7 +151,7 @@ struct BinFigure: View {
 }
 
 /// En bana i SVG:ns koordinater, flyttad så att viewBox börjar i vyns övre vänstra hörn.
-private struct BinPartShape: Shape {
+struct BinPartShape: Shape {
     let path: Path
 
     func path(in rect: CGRect) -> Path {
